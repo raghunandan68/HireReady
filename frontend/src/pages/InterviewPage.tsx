@@ -112,7 +112,7 @@ export default function InterviewPage() {
           await videoRef.current.play();
         }
       } catch {
-        toast.error('Camera access required for proctoring');
+        // Camera access denied - proctoring will be limited
       }
     };
     startCam();
@@ -191,37 +191,40 @@ export default function InterviewPage() {
     if (startTime === null) setStartTime(Date.now());
   }, [startTime, setStartTime]);
 
-  useEffect(() => {
-    let escPressed = false;
-    let escTimeout: ReturnType<typeof setTimeout>;
+  const localEscCountRef = useRef(0);
+  const localFullscreenCountRef = useRef(0);
 
+  useEffect(() => {
     const handleVisibility = () => {
       if (document.hidden && !terminatedRef.current) {
-        setTimeout(() => {
-          if (document.hidden && !terminatedRef.current) {
-            terminateInterview('Tab switching detected. Cheating violation.');
-          }
-        }, 500);
+        terminateInterview('Tab switching detected. Cheating violation.');
       }
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !terminatedRef.current) {
         e.preventDefault();
-        if (escPressed) {
-          terminateInterview('Escape key pressed twice. Cheating violation.');
+
+        localEscCountRef.current++;
+        incrementEscCount();
+
+        if (localEscCountRef.current >= 2) {
+          terminateInterview('Escape key pressed twice. Violation.');
         } else {
-          escPressed = true;
-          incrementEscCount();
-          toast('WARNING: Escape key pressed! Press again to terminate.', { icon: '⚠️' });
-          escTimeout = setTimeout(() => { escPressed = false; }, 3000);
+          toast(`Press ESC again to terminate. (${localEscCountRef.current}/2)`, { icon: '⚠️' });
         }
       }
     };
 
     const handleFullscreen = () => {
       if (!document.fullscreenElement && !terminatedRef.current) {
-        terminateInterview('Exited fullscreen. Violation.');
+        localFullscreenCountRef.current++;
+
+        if (localFullscreenCountRef.current >= 2) {
+          terminateInterview('Exited fullscreen twice. Violation.');
+        } else {
+          toast('Don\'t exit fullscreen. Press again to terminate. (1/2)', { icon: '⚠️' });
+        }
       }
     };
 
@@ -233,7 +236,6 @@ export default function InterviewPage() {
       document.removeEventListener('visibilitychange', handleVisibility);
       window.removeEventListener('keydown', handleKeyDown);
       document.removeEventListener('fullscreenchange', handleFullscreen);
-      clearTimeout(escTimeout);
     };
   }, [terminateInterview, incrementEscCount]);
 
