@@ -69,36 +69,41 @@ export default function AuthPage() {
   const [name, setName] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const [success, setSuccess] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [focusedField, setFocusedField] = useState<string | null>(null);
-  const { login, register, loginAsGuest } = useAuth();
+  const { login, register } = useAuth();
   const navigate = useNavigate();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
+    setSuccess('');
     setLoading(true);
     try {
       if (isLogin) {
         const result = await login(email, password);
         if (result.success) navigate('/dashboard');
-        else setError(result.error || 'Login failed');
+        else setError(result.error || 'Invalid email or password');
       } else {
         if (!name.trim()) { setError('Name is required'); setLoading(false); return; }
         if (password !== confirmPassword) { setError('Passwords do not match'); setLoading(false); return; }
         const result = await register(email, password, name);
-        if (result.success) navigate('/dashboard');
-        else setError(result.error || 'Registration failed');
+        if (result.success) {
+          setSuccess('Account created successfully! Please login.');
+          setIsLogin(true);
+          setEmail('');
+          setPassword('');
+          setConfirmPassword('');
+          setName('');
+        } else {
+          setError(result.error || 'Registration failed');
+        }
       }
     } catch {
       setError('Something went wrong');
     }
     setLoading(false);
-  };
-
-  const handleGuest = () => {
-    loginAsGuest();
-    navigate('/dashboard');
   };
 
   return (
@@ -135,8 +140,15 @@ export default function AuthPage() {
             transition={{ delay: 0.3, duration: 0.8 }}
           >
             <Link to="/" className="flex items-center gap-2.5 mb-12 group">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500 to-purple-600 flex items-center justify-center shadow-glow transition-all duration-300 group-hover:shadow-glow-lg group-hover:scale-110">
-                <FiZap className="w-5 h-5 text-white" />
+              <div className="relative w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500 via-purple-500 to-primary-600 flex items-center justify-center shadow-glow transition-all duration-300 group-hover:shadow-glow-lg group-hover:scale-110 overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent" />
+                <svg viewBox="0 0 40 40" fill="none" className="w-6 h-6 relative z-10">
+                  <rect x="8" y="10" width="4" height="20" rx="2" fill="white"/>
+                  <rect x="28" y="10" width="4" height="20" rx="2" fill="white"/>
+                  <rect x="8" y="18" width="24" height="4" rx="2" fill="white"/>
+                  <circle cx="34" cy="8" r="3" fill="#fbbf24" opacity="0.9"/>
+                  <circle cx="6" cy="32" r="2" fill="#34d399" opacity="0.8"/>
+                </svg>
               </div>
               <span className="text-2xl font-bold text-white tracking-tight">
                 Hire<span className="gradient-text">Ready</span>
@@ -191,8 +203,15 @@ export default function AuthPage() {
           {/* Mobile Logo */}
           <div className="lg:hidden text-center mb-8">
             <Link to="/" className="inline-flex items-center gap-2.5 group mb-4">
-              <div className="w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500 to-purple-600 flex items-center justify-center shadow-glow">
-                <FiZap className="w-5 h-5 text-white" />
+              <div className="relative w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500 via-purple-500 to-primary-600 flex items-center justify-center shadow-glow overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent" />
+                <svg viewBox="0 0 40 40" fill="none" className="w-6 h-6 relative z-10">
+                  <rect x="8" y="10" width="4" height="20" rx="2" fill="white"/>
+                  <rect x="28" y="10" width="4" height="20" rx="2" fill="white"/>
+                  <rect x="8" y="18" width="24" height="4" rx="2" fill="white"/>
+                  <circle cx="34" cy="8" r="3" fill="#fbbf24" opacity="0.9"/>
+                  <circle cx="6" cy="32" r="2" fill="#34d399" opacity="0.8"/>
+                </svg>
               </div>
               <span className="text-2xl font-bold text-white tracking-tight">
                 Hire<span className="gradient-text">Ready</span>
@@ -231,6 +250,20 @@ export default function AuthPage() {
                 className="mb-4 p-3 rounded-xl bg-red-500/10 border border-red-500/20 text-red-400 text-sm"
               >
                 {error}
+              </motion.div>
+            )}
+          </AnimatePresence>
+
+          {/* Success */}
+          <AnimatePresence>
+            {success && (
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -10 }}
+                className="mb-4 p-3 rounded-xl bg-green-500/10 border border-green-500/20 text-green-400 text-sm"
+              >
+                {success}
               </motion.div>
             )}
           </AnimatePresence>
@@ -349,23 +382,11 @@ export default function AuthPage() {
             </motion.button>
           </form>
 
-          {/* Guest */}
-          <div className="mt-4">
-            <motion.button
-              whileHover={{ scale: 1.01 }}
-              whileTap={{ scale: 0.99 }}
-              onClick={handleGuest}
-              className="w-full py-3 border border-dark-700/50 hover:border-primary-500/30 text-dark-400 hover:text-white font-medium rounded-xl transition-all duration-300 flex items-center justify-center gap-2 text-sm hover:bg-dark-900/30"
-            >
-              Continue as Guest
-            </motion.button>
-          </div>
-
           {/* Toggle */}
           <p className="text-center text-dark-500 text-sm mt-6">
             {isLogin ? "Don't have an account?" : 'Already have an account?'}{' '}
             <button
-              onClick={() => { setIsLogin(!isLogin); setError(''); }}
+              onClick={() => { setIsLogin(!isLogin); setError(''); setSuccess(''); }}
               className="text-primary-400 hover:text-primary-300 font-medium transition-colors"
             >
               {isLogin ? 'Sign up' : 'Sign in'}

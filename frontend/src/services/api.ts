@@ -18,7 +18,6 @@ export interface User {
   id: string;
   full_name: string;
   email: string;
-  is_guest: boolean;
 }
 
 export interface LoginResponse {
@@ -55,7 +54,6 @@ export interface GenerateFeedbackRequest {
   round: string;
   role: string;
   user_id: string;
-  is_guest: boolean;
 }
 
 export interface ChatRequest {
@@ -69,10 +67,6 @@ export const authAPI = {
   },
   register: async (email: string, password: string, name: string): Promise<LoginResponse> => {
     const { data } = await api.post('/auth/register', { email, password, name });
-    return data;
-  },
-  guest: async (): Promise<LoginResponse> => {
-    const { data } = await api.post('/auth/guest');
     return data;
   },
 };

@@ -142,8 +142,15 @@ function Navbar() {
     >
       <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
         <Link to="/" className="flex items-center gap-2.5 group">
-          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary-500 to-purple-600 flex items-center justify-center shadow-glow transition-all duration-300 group-hover:shadow-glow-lg group-hover:scale-110">
-            <FiZap className="w-5 h-5 text-white" />
+          <div className="relative w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500 via-purple-500 to-primary-600 flex items-center justify-center shadow-glow transition-all duration-300 group-hover:shadow-glow-lg group-hover:scale-110 overflow-hidden">
+            <div className="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent" />
+            <svg viewBox="0 0 40 40" fill="none" className="w-6 h-6 relative z-10">
+              <rect x="8" y="10" width="4" height="20" rx="2" fill="white"/>
+              <rect x="28" y="10" width="4" height="20" rx="2" fill="white"/>
+              <rect x="8" y="18" width="24" height="4" rx="2" fill="white"/>
+              <circle cx="34" cy="8" r="3" fill="#fbbf24" opacity="0.9"/>
+              <circle cx="6" cy="32" r="2" fill="#34d399" opacity="0.8"/>
+            </svg>
           </div>
           <span className="text-xl font-bold text-white tracking-tight">
             Hire<span className="gradient-text">Ready</span>
@@ -792,8 +799,15 @@ function Footer() {
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
           <div className="md:col-span-1">
             <Link to="/" className="flex items-center gap-2.5 mb-4">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-primary-500 to-purple-600 flex items-center justify-center">
-                <FiZap className="w-4 h-4 text-white" />
+              <div className="relative w-8 h-8 rounded-lg bg-gradient-to-br from-primary-500 via-purple-500 to-primary-600 flex items-center justify-center overflow-hidden">
+                <div className="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent" />
+                <svg viewBox="0 0 40 40" fill="none" className="w-5 h-5 relative z-10">
+                  <rect x="8" y="10" width="4" height="20" rx="2" fill="white"/>
+                  <rect x="28" y="10" width="4" height="20" rx="2" fill="white"/>
+                  <rect x="8" y="18" width="24" height="4" rx="2" fill="white"/>
+                  <circle cx="34" cy="8" r="3" fill="#fbbf24" opacity="0.9"/>
+                  <circle cx="6" cy="32" r="2" fill="#34d399" opacity="0.8"/>
+                </svg>
               </div>
               <span className="text-lg font-bold text-white">
                 Hire<span className="gradient-text">Ready</span>

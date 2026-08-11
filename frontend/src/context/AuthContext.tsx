@@ -6,7 +6,6 @@ interface AuthContextType {
   loading: boolean;
   login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
   register: (email: string, password: string, name: string) => Promise<{ success: boolean; error?: string }>;
-  loginAsGuest: () => void;
   logout: () => void;
 }
 
@@ -37,9 +36,9 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         localStorage.setItem('user', JSON.stringify(result.user));
         return { success: true };
       }
-      return { success: false, error: result.error || 'Login failed' };
+      return { success: false, error: result.error || 'Invalid email or password' };
     } catch (err: any) {
-      return { success: false, error: err.response?.data?.error || 'Connection error' };
+      return { success: false, error: err.response?.data?.detail || 'Invalid email or password' };
     }
   };
 
@@ -47,26 +46,13 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     try {
       const { authAPI } = await import('../services/api');
       const result = await authAPI.register(email, password, name);
-      if (result.success && result.user) {
-        setUser(result.user);
-        localStorage.setItem('user', JSON.stringify(result.user));
+      if (result.success) {
         return { success: true };
       }
       return { success: false, error: result.error || 'Registration failed' };
     } catch (err: any) {
-      return { success: false, error: err.response?.data?.error || 'Connection error' };
+      return { success: false, error: err.response?.data?.detail || 'Connection error' };
     }
-  };
-
-  const loginAsGuest = () => {
-    const guestUser: User = {
-      id: '00000000-0000-0000-0000-000000000000',
-      full_name: 'Guest',
-      email: 'guest@local',
-      is_guest: true,
-    };
-    setUser(guestUser);
-    localStorage.setItem('user', JSON.stringify(guestUser));
   };
 
   const logout = () => {
@@ -77,7 +63,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, loginAsGuest, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );

@@ -50,7 +50,6 @@ class GenerateFeedbackRequest(BaseModel):
     round: str
     role: str
     user_id: str
-    is_guest: bool
 
 class ChatRequest(BaseModel):
     messages: list[dict]
@@ -61,7 +60,6 @@ def user_to_dict(row):
         "id": row.get("id"),
         "full_name": row.get("full_name", ""),
         "email": row.get("email", ""),
-        "is_guest": False,
     }
 
 
@@ -113,19 +111,6 @@ async def register(req: RegisterRequest):
         raise HTTPException(status_code=500, detail=str(e))
 
 
-@app.post("/api/auth/guest")
-async def guest_login():
-    return {
-        "success": True,
-        "user": {
-            "id": "00000000-0000-0000-0000-000000000000",
-            "full_name": "Guest",
-            "email": "guest@local",
-            "is_guest": True,
-        },
-    }
-
-
 @app.get("/api/history/{user_id}")
 async def get_history(user_id: str):
     try:
@@ -137,7 +122,15 @@ async def get_history(user_id: str):
             .order("created_at", desc=True)
             .execute()
         )
-        return response.data or []
+        data = response.data or []
+        seen = set()
+        unique = []
+        for entry in data:
+            key = f"{entry.get('role', '')}|{entry.get('round_type', '')}|{entry.get('question', '')}|{entry.get('user_answer', '')}"
+            if key not in seen:
+                seen.add(key)
+                unique.append(entry)
+        return unique
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
@@ -190,18 +183,29 @@ async def generate_feedback(req: GenerateFeedbackRequest):
 
         Evaluate the candidate's overall performance across all questions and provide a comprehensive review formatted exactly in this markdown structure:
         ### 1. Score / Performance Summary
-        [Provide an overall score out of 10 and a summary of their performance across all questions]
+        Give a score as "X/10" (for example "7/10") on the first line, then provide a summary of their performance.
+        IMPORTANT: The score MUST be on its own line in the format "X/10" (e.g. "7/10" or "8.5/10").
 
-        ### 2. Ideal Answers / Approach
+        ### 2. Confidence Assessment
+        Rate the candidate's confidence level as a percentage (0-100%).
+        IMPORTANT: The confidence MUST be on its own line in the format "X%" (e.g. "85%").
+        Consider: decisiveness in answers, lack of hesitation, clear articulation.
+
+        ### 3. Clarity Assessment
+        Rate the candidate's clarity of communication as a percentage (0-100%).
+        IMPORTANT: The clarity MUST be on its own line in the format "X%" (e.g. "90%").
+        Consider: well-structured answers, logical flow, easy to understand.
+
+        ### 4. Ideal Answers / Approach
         [Briefly describe the ideal approach or code for each question asked]
 
-        ### 3. Comprehensive Analysis
+        ### 5. Comprehensive Analysis
         [How the user's answers compare to the ideal benchmarks across the entire session]
 
-        ### 4. Skill Gap Identification
+        ### 6. Skill Gap Identification
         [Highlight recurring or specific themes where the candidate is lacking]
 
-        ### 5. Suggestions for Improvement
+        ### 7. Suggestions for Improvement
         [Actionable advice for the candidate to improve their performance in future interviews]
         """
 
@@ -210,21 +214,20 @@ async def generate_feedback(req: GenerateFeedbackRequest):
             {"role": "user", "content": prompt}
         ], temperature=0.5)
 
-        if not req.is_guest:
-            try:
-                supabase = get_supabase()
-                consolidated_q = "\n\n".join([f"Q{i+1}: {e.question}" for i, e in enumerate(req.transcript)])
-                consolidated_a = "\n\n".join([f"A{i+1}: {e.answer}" for i, e in enumerate(req.transcript)])
-                supabase.table("interview_history").insert({
-                    "user_id": req.user_id,
-                    "role": req.role,
-                    "round_type": req.round,
-                    "question": consolidated_q,
-                    "user_answer": consolidated_a,
-                    "feedback_report": feedback,
-                }).execute()
-            except Exception:
-                pass
+        try:
+            supabase = get_supabase()
+            consolidated_q = "\n\n".join([f"Q{i+1}: {e.question}" for i, e in enumerate(req.transcript)])
+            consolidated_a = "\n\n".join([f"A{i+1}: {e.answer}" for i, e in enumerate(req.transcript)])
+            supabase.table("interview_history").insert({
+                "user_id": req.user_id,
+                "role": req.role,
+                "round_type": req.round,
+                "question": consolidated_q,
+                "user_answer": consolidated_a,
+                "feedback_report": feedback,
+            }).execute()
+        except Exception:
+            pass
 
         return {"feedback": feedback}
     except Exception as e:

@@ -10,16 +10,44 @@ import {
 import toast from 'react-hot-toast';
 import {
   FiSend, FiSquare, FiCode, FiPlay, FiAlertTriangle,
-  FiClock, FiMic, FiMicOff, FiMaximize2, FiMinimize2, FiMonitor
+  FiClock, FiMic, FiMicOff, FiMaximize2, FiMinimize2, FiMonitor,
+  FiRefreshCw
 } from 'react-icons/fi';
+import CodeEditor, { DEFAULT_TEMPLATES } from '../components/CodeEditor';
 
 const LANGUAGES = [
   { label: 'Python', value: 'python' },
   { label: 'JavaScript', value: 'javascript' },
-  { label: 'C++', value: 'c_cpp' },
+  { label: 'TypeScript', value: 'typescript' },
   { label: 'Java', value: 'java' },
-  { label: 'C#', value: 'csharp' },
   { label: 'C', value: 'c' },
+  { label: 'C++', value: 'c++' },
+  { label: 'C#', value: 'c#' },
+  { label: 'Go', value: 'go' },
+  { label: 'Rust', value: 'rust' },
+  { label: 'Ruby', value: 'ruby' },
+  { label: 'PHP', value: 'php' },
+  { label: 'Swift', value: 'swift' },
+  { label: 'Kotlin', value: 'kotlin' },
+  { label: 'Scala', value: 'scala' },
+  { label: 'R', value: 'r' },
+  { label: 'Perl', value: 'perl' },
+  { label: 'Lua', value: 'lua' },
+  { label: 'Haskell', value: 'haskell' },
+  { label: 'Dart', value: 'dart' },
+  { label: 'Elixir', value: 'elixir' },
+  { label: 'Bash', value: 'bash' },
+  { label: 'Julia', value: 'julia' },
+  { label: 'Groovy', value: 'groovy' },
+  { label: 'PowerShell', value: 'powershell' },
+  { label: 'Fortran', value: 'fortran' },
+  { label: 'Pascal', value: 'pascal' },
+  { label: 'OCaml', value: 'ocaml' },
+  { label: 'Clojure', value: 'clojure' },
+  { label: 'Zig', value: 'zig' },
+  { label: 'Nim', value: 'nim' },
+  { label: 'Objective-C', value: 'objective-c' },
+  { label: 'CoffeeScript', value: 'coffeescript' },
 ];
 
 const DETECTION_THROTTLE_MS = 300;
@@ -48,12 +76,19 @@ export default function InterviewPage() {
   const animFrameRef = useRef<number>(0);
   const terminatedRef = useRef(false);
   const lastDetectionRef = useRef(0);
+  const noFaceSinceRef = useRef<number | null>(null);
+  const multipleFaceSinceRef = useRef<number | null>(null);
+  const multipleFaceWarningCountRef = useRef(0);
+  const noFaceWarningCountRef = useRef(0);
   const recognitionRef = useRef<any>(null);
 
   const [faceCount, setFaceCount] = useState(0);
   const [detectorReady, setDetectorReady] = useState(false);
   const [terminated, setTerminated] = useState(false);
   const [terminationReason, setTerminationReason] = useState('');
+  const [isTimeout, setIsTimeout] = useState(false);
+  const [multipleFaceWarningCount, setMultipleFaceWarningCount] = useState(0);
+  const [noFaceWarningCount, setNoFaceWarningCount] = useState(0);
 
   const [remaining, setRemaining] = useState<number | null>(null);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -61,6 +96,12 @@ export default function InterviewPage() {
   const [loading, setLoading] = useState(false);
   const [runningCode, setRunningCode] = useState(false);
   const [language, setLanguage] = useState('python');
+
+  const handleLanguageChange = (newLanguage: string) => {
+    setLanguage(newLanguage);
+    setCodeAnswer(DEFAULT_TEMPLATES[newLanguage] || DEFAULT_TEMPLATES.python);
+  };
+
   const [isFullscreen, setIsFullscreen] = useState(() => !!document.fullscreenElement);
   const [questionNumber, setQuestionNumber] = useState(1);
 
@@ -71,12 +112,17 @@ export default function InterviewPage() {
 
   const isTechnical = config?.roundType?.includes('Technical');
 
-  const terminateInterview = useCallback((reason: string) => {
+  const terminateInterview = useCallback((reason: string, timeout = false) => {
     if (terminatedRef.current) return;
     terminatedRef.current = true;
     setTerminated(true);
     setTerminationReason(reason);
-    toast.error('Interview terminated: ' + reason);
+    setIsTimeout(timeout);
+    if (timeout) {
+      toast('Time\'s up! Auto-submitting your interview...', { icon: '⏱️', duration: 3000 });
+    } else {
+      toast.error('Interview terminated: ' + reason);
+    }
     setTimeout(() => {
       addToTranscript({ question: currentQuestion || 'N/A', answer: reason });
       navigate('/feedback');
@@ -156,9 +202,48 @@ export default function InterviewPage() {
           }
         }
 
+        const now = Date.now();
+
         if (result.count > 1 && !terminatedRef.current) {
-          terminateInterview(`Multiple people detected (${result.count} faces). Cheating violation.`);
-          return;
+          if (multipleFaceSinceRef.current === null) {
+            multipleFaceSinceRef.current = now;
+          } else if (now - multipleFaceSinceRef.current >= 5000) {
+            multipleFaceWarningCountRef.current++;
+            setMultipleFaceWarningCount(multipleFaceWarningCountRef.current);
+            multipleFaceSinceRef.current = now;
+            if (multipleFaceWarningCountRef.current >= 2) {
+              terminateInterview(`Multiple people detected (${result.count} faces). Interview terminated after 2 warnings.`);
+            } else {
+              toast(`Warning: Multiple faces detected (${result.count} faces). 1 warning remaining before termination.`, { icon: '⚠️', duration: 5000 });
+            }
+          }
+        } else {
+          multipleFaceSinceRef.current = null;
+          if (result.count === 1) {
+            multipleFaceWarningCountRef.current = 0;
+            setMultipleFaceWarningCount(0);
+          }
+        }
+
+        if (result.count === 0 && !terminatedRef.current) {
+          if (noFaceSinceRef.current === null) {
+            noFaceSinceRef.current = now;
+          } else if (now - noFaceSinceRef.current >= 10000) {
+            noFaceWarningCountRef.current++;
+            setNoFaceWarningCount(noFaceWarningCountRef.current);
+            noFaceSinceRef.current = now;
+            if (noFaceWarningCountRef.current >= 2) {
+              terminateInterview('No face detected. Interview terminated after 2 warnings.');
+            } else {
+              toast('Warning: No face detected for 10 seconds. 1 warning remaining before termination.', { icon: '⚠️', duration: 5000 });
+            }
+          }
+        } else {
+          noFaceSinceRef.current = null;
+          if (result.count >= 1) {
+            noFaceWarningCountRef.current = 0;
+            setNoFaceWarningCount(0);
+          }
         }
 
         if (running) animFrameRef.current = requestAnimationFrame(detect);
@@ -179,7 +264,7 @@ export default function InterviewPage() {
       const rem = Math.max(0, config.timerSeconds! - elapsed);
       setRemaining(Math.floor(rem));
       if (rem <= 0) {
-        terminateInterview('Time expired. Candidate did not submit in time.');
+        terminateInterview('Time completed. Interview auto-submitted.', true);
       }
     };
     update();
@@ -279,8 +364,11 @@ export default function InterviewPage() {
         category: config.category,
       });
       setCurrentQuestion(result.question);
-      if (isTechnical) setCodeAnswer('# Write your code here\n');
-      else setAnswerText('');
+      if (isTechnical) {
+        setCodeAnswer(DEFAULT_TEMPLATES[language] || DEFAULT_TEMPLATES.python);
+      } else {
+        setAnswerText('');
+      }
       setCodeOutput(null);
       setTranscriptText('');
     } catch {
@@ -301,6 +389,8 @@ export default function InterviewPage() {
   };
 
   const handleEndInterview = () => {
+    if (terminatedRef.current) return;
+    terminatedRef.current = true;
     addToTranscript({
       question: currentQuestion,
       answer: isTechnical ? codeAnswer : answerText || 'No answer provided.',
@@ -310,7 +400,8 @@ export default function InterviewPage() {
 
   const handleRunCode = async () => {
     const stripped = codeAnswer.trim();
-    if (!stripped || stripped === '# Write your code here') {
+    const defaultCode = (DEFAULT_TEMPLATES[language] || DEFAULT_TEMPLATES.python).trim();
+    if (!stripped || stripped === defaultCode) {
       toast.error('Write some code first');
       return;
     }
@@ -414,10 +505,18 @@ export default function InterviewPage() {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="glass rounded-2xl p-12 text-center max-w-md">
-          <div className="w-20 h-20 rounded-full bg-red-500/20 flex items-center justify-center mx-auto mb-6">
-            <FiAlertTriangle className="w-10 h-10 text-red-400" />
+          <div className={`w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 ${
+            isTimeout ? 'bg-blue-500/20' : 'bg-red-500/20'
+          }`}>
+            {isTimeout ? (
+              <FiClock className="w-10 h-10 text-blue-400" />
+            ) : (
+              <FiAlertTriangle className="w-10 h-10 text-red-400" />
+            )}
           </div>
-          <h2 className="text-2xl font-bold text-white mb-3">Interview Terminated</h2>
+          <h2 className="text-2xl font-bold text-white mb-3">
+            {isTimeout ? "Time's Up!" : 'Interview Terminated'}
+          </h2>
           <p className="text-dark-400 mb-6">{terminationReason}</p>
           <p className="text-dark-500 text-sm">Redirecting to feedback...</p>
         </motion.div>
@@ -455,7 +554,9 @@ export default function InterviewPage() {
               'bg-yellow-500/10 text-yellow-400'
             }`}>
               <FiMonitor className="inline w-3.5 h-3.5 mr-1" />
-              {faceCount === 1 ? 'Face OK' : faceCount > 1 ? `${faceCount} Faces!` : 'No Face'}
+              {faceCount === 1 && 'Face OK'}
+              {faceCount > 1 && `${faceCount} Faces! (Warn ${multipleFaceWarningCount}/2)`}
+              {faceCount === 0 && `No Face (Warn ${noFaceWarningCount}/2)`}
             </div>
 
             <button onClick={toggleFullscreen} className="p-1.5 rounded-lg hover:bg-dark-800 text-dark-400 hover:text-white transition-colors">
@@ -533,11 +634,22 @@ export default function InterviewPage() {
                 <div className="flex items-center gap-2">
                   <select
                     value={language}
-                    onChange={(e) => setLanguage(e.target.value)}
-                    className="px-3 py-1.5 bg-dark-900/50 border border-dark-700 rounded-lg text-white text-sm focus:border-primary-500"
+                    onChange={(e) => handleLanguageChange(e.target.value)}
+                    className="px-3 py-1.5 bg-dark-900/50 border border-dark-700 rounded-lg text-white text-sm focus:border-primary-500 max-w-[160px]"
                   >
                     {LANGUAGES.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
                   </select>
+                  <button
+                    onClick={() => {
+                      setCodeAnswer(DEFAULT_TEMPLATES[language] || DEFAULT_TEMPLATES.python);
+                      setCodeOutput(null);
+                    }}
+                    className="px-3 py-1.5 bg-dark-800 hover:bg-dark-700 text-dark-300 hover:text-white rounded-lg text-sm font-medium flex items-center gap-1.5 transition-colors border border-dark-600"
+                    title="Reset code to template"
+                  >
+                    <FiRefreshCw className="w-3.5 h-3.5" />
+                    Reset
+                  </button>
                   <button
                     onClick={handleRunCode}
                     disabled={runningCode}
@@ -549,12 +661,12 @@ export default function InterviewPage() {
                 </div>
               </div>
 
-              <textarea
+              <CodeEditor
                 value={codeAnswer}
-                onChange={(e) => setCodeAnswer(e.target.value)}
-                className="flex-1 min-h-[300px] w-full bg-dark-950 border border-dark-700 rounded-xl p-4 text-dark-100 font-mono text-sm resize-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 placeholder-dark-600"
-                placeholder="# Write your code here..."
-                spellCheck={false}
+                onChange={setCodeAnswer}
+                language={language}
+                placeholder="// Write your code here..."
+                className="flex-1 min-h-[300px]"
               />
 
               {codeOutput && (
@@ -688,15 +800,16 @@ export default function InterviewPage() {
             'bg-yellow-500/10 text-yellow-400 border border-yellow-500/20'
           }`}>
             {faceCount === 1 && 'Face detected - monitoring active'}
-            {faceCount === 0 && 'No face detected - stay in view'}
-            {faceCount > 1 && `${faceCount} faces detected - only 1 allowed`}
+            {faceCount > 1 && `${faceCount} faces detected - Warning ${multipleFaceWarningCount}/2`}
+            {faceCount === 0 && `No face detected - Warning ${noFaceWarningCount}/2`}
           </div>
 
           <div className="mt-4 space-y-2 text-xs text-dark-500">
             <p>• Stay in camera view</p>
             <p>• No tab switching</p>
             <p>• Stay in fullscreen</p>
-            <p>• Only 1 person allowed</p>
+            <p>• Only 1 person allowed (2 warnings then termination)</p>
+            <p>• Stay visible (2 warnings then termination)</p>
           </div>
         </div>
       </main>

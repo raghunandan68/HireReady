@@ -17,13 +17,17 @@ export default function FeedbackPage() {
   const [feedback, setFeedback] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const feedbackCalledRef = React.useRef(false);
 
   useEffect(() => {
     if (transcript.length === 0) {
       navigate('/dashboard');
       return;
     }
-    generateFeedback();
+    if (!feedbackCalledRef.current) {
+      feedbackCalledRef.current = true;
+      generateFeedback();
+    }
   }, []);
 
   const generateFeedback = async () => {
@@ -34,7 +38,6 @@ export default function FeedbackPage() {
         round: config?.roundType || 'General',
         role: config?.role || 'Unknown',
         user_id: user?.id || '',
-        is_guest: user?.is_guest || false,
       });
       setFeedback(result.feedback);
       localStorage.setItem('feedbackReport', result.feedback);
@@ -181,7 +184,7 @@ export default function FeedbackPage() {
             <FiAlertTriangle className="w-12 h-12 text-red-400 mx-auto mb-4" />
             <p className="text-white font-semibold mb-2">Failed to Generate Feedback</p>
             <p className="text-dark-400 text-sm mb-4">{error}</p>
-            <button onClick={generateFeedback} className="px-6 py-2 bg-primary-600 hover:bg-primary-500 text-white rounded-xl font-medium transition-colors">
+            <button onClick={() => { setError(''); setLoading(true); generateFeedback(); }} className="px-6 py-2 bg-primary-600 hover:bg-primary-500 text-white rounded-xl font-medium transition-colors">
               Retry
             </button>
           </div>
