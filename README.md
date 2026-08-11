@@ -86,7 +86,3 @@ Run the SQL in `supabase_schema.sql` in your Supabase SQL Editor to create the r
 ## Face Detection
 
 Uses **MediaPipe Blaze Face Short Range** model for real-time browser-based face detection via WebAssembly/GPU. Detection runs at ~3 FPS with bounding boxes drawn on the video canvas. If more than 1 face is detected during the interview, the session terminates immediately with a violation flag.
-
-## License
-
-This project is for educational purposes.
