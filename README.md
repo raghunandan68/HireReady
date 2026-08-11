@@ -1,4 +1,4 @@
-# IOMP - AI Interview Coach
+# AI Interview Coach
 
 A full-stack AI-powered interview preparation platform with real-time face detection proctoring, code execution, and AI feedback.
 
@@ -15,13 +15,14 @@ A full-stack AI-powered interview preparation platform with real-time face detec
 
 ## Tech Stack
 
-**Frontend:** React, TypeScript, Tailwind CSS, Vite, MediaPipe
-**Backend:** FastAPI, Python, Supabase, Groq AI, Piston API
+| Layer | Technologies |
+|-------|-------------|
+| Frontend | React, TypeScript, Tailwind CSS, Vite, MediaPipe |
+| Backend | FastAPI, Python, Supabase, Groq AI, Piston API |
 
 ## Project Structure
 
 ```
-IOMP(AI-Interview-Prep)/
 ├── backend/              # FastAPI REST API
 │   ├── main.py           # API endpoints
 │   ├── requirements.txt  # Python dependencies
@@ -47,7 +48,7 @@ IOMP(AI-Interview-Prep)/
 ### Backend
 
 ```bash
-cd IOMP(AI-Interview-Prep)/backend
+cd backend
 pip install -r requirements.txt
 uvicorn main:app --reload --port 8000
 ```
@@ -55,7 +56,7 @@ uvicorn main:app --reload --port 8000
 ### Frontend
 
 ```bash
-cd IOMP(AI-Interview-Prep)/frontend
+cd frontend
 npm install
 npm run dev
 ```
@@ -64,7 +65,7 @@ The frontend runs on `http://localhost:5173` and proxies API calls to the backen
 
 ## Environment Variables
 
-Create a `.env` file at `IOMP(AI-Interview-Prep)/.env`:
+Create a `.env` file at the project root:
 
 ```env
 SUPABASE_URL=your_supabase_url
@@ -73,10 +74,19 @@ GEMINI_API_KEY=your_gemini_api_key
 GROQ_API_KEY=your_groq_api_key
 ```
 
+> **Never commit your `.env` file to version control.**
+
 ## Database Setup
 
-Run the SQL in `supabase_schema.sql` in your Supabase SQL Editor to create the required tables (`pusers`, `interview_history`).
+Run the SQL in `supabase_schema.sql` in your Supabase SQL Editor to create the required tables:
+
+- `pusers` - Custom user table (email/password auth)
+- `interview_history` - Interview session records with transcripts and AI feedback
 
 ## Face Detection
 
-Uses **MediaPipe Blaze Face Short Range** model for real-time browser-based face detection via WebAssembly/GPU. If more than 1 face is detected during the interview, the session terminates immediately with a violation flag.
+Uses **MediaPipe Blaze Face Short Range** model for real-time browser-based face detection via WebAssembly/GPU. Detection runs at ~3 FPS with bounding boxes drawn on the video canvas. If more than 1 face is detected during the interview, the session terminates immediately with a violation flag.
+
+## License
+
+This project is for educational purposes.
