@@ -1,6 +1,6 @@
 import React, { useRef, useState, useEffect, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useInterview } from '../context/InterviewContext';
 import { useAuth } from '../context/AuthContext';
 import { interviewAPI } from '../services/api';
@@ -11,43 +11,23 @@ import toast from 'react-hot-toast';
 import {
   FiSend, FiSquare, FiCode, FiPlay, FiAlertTriangle,
   FiClock, FiMic, FiMicOff, FiMaximize2, FiMinimize2, FiMonitor,
-  FiRefreshCw
+  FiRefreshCw, FiShield, FiCheckCircle, FiChevronDown, FiChevronUp,
+  FiFileText, FiTerminal, FiLayers
 } from 'react-icons/fi';
 import CodeEditor, { DEFAULT_TEMPLATES } from '../components/CodeEditor';
+import BrandLogo from '../components/BrandLogo';
 
 const LANGUAGES = [
   { label: 'Python', value: 'python' },
   { label: 'JavaScript', value: 'javascript' },
   { label: 'TypeScript', value: 'typescript' },
+  { label: 'SQL', value: 'sql' },
   { label: 'Java', value: 'java' },
   { label: 'C', value: 'c' },
   { label: 'C++', value: 'c++' },
   { label: 'C#', value: 'c#' },
   { label: 'Go', value: 'go' },
   { label: 'Rust', value: 'rust' },
-  { label: 'Ruby', value: 'ruby' },
-  { label: 'PHP', value: 'php' },
-  { label: 'Swift', value: 'swift' },
-  { label: 'Kotlin', value: 'kotlin' },
-  { label: 'Scala', value: 'scala' },
-  { label: 'R', value: 'r' },
-  { label: 'Perl', value: 'perl' },
-  { label: 'Lua', value: 'lua' },
-  { label: 'Haskell', value: 'haskell' },
-  { label: 'Dart', value: 'dart' },
-  { label: 'Elixir', value: 'elixir' },
-  { label: 'Bash', value: 'bash' },
-  { label: 'Julia', value: 'julia' },
-  { label: 'Groovy', value: 'groovy' },
-  { label: 'PowerShell', value: 'powershell' },
-  { label: 'Fortran', value: 'fortran' },
-  { label: 'Pascal', value: 'pascal' },
-  { label: 'OCaml', value: 'ocaml' },
-  { label: 'Clojure', value: 'clojure' },
-  { label: 'Zig', value: 'zig' },
-  { label: 'Nim', value: 'nim' },
-  { label: 'Objective-C', value: 'objective-c' },
-  { label: 'CoffeeScript', value: 'coffeescript' },
 ];
 
 const DETECTION_THROTTLE_MS = 300;
@@ -96,6 +76,9 @@ export default function InterviewPage() {
   const [loading, setLoading] = useState(false);
   const [runningCode, setRunningCode] = useState(false);
   const [language, setLanguage] = useState('python');
+  const [codeFiles, setCodeFiles] = useState<Record<string, string>>({});
+  const [showHistoryDrawer, setShowHistoryDrawer] = useState(false);
+  const [showEndConfirm, setShowEndConfirm] = useState(false);
 
   const handleLanguageChange = (newLanguage: string) => {
     setLanguage(newLanguage);
@@ -105,12 +88,11 @@ export default function InterviewPage() {
   const [isFullscreen, setIsFullscreen] = useState(() => !!document.fullscreenElement);
   const [questionNumber, setQuestionNumber] = useState(1);
 
-  // Voice recording state
   const [isRecording, setIsRecording] = useState(false);
   const [transcriptText, setTranscriptText] = useState('');
   const [speechSupported, setSpeechSupported] = useState(true);
 
-  const isTechnical = config?.roundType?.includes('Technical');
+  const isTechnical = config?.roundType?.includes('Technical') || config?.roundType?.includes('Coding');
 
   const terminateInterview = useCallback((reason: string, timeout = false) => {
     if (terminatedRef.current) return;
@@ -119,29 +101,29 @@ export default function InterviewPage() {
     setTerminationReason(reason);
     setIsTimeout(timeout);
     if (timeout) {
-      toast('Time\'s up! Auto-submitting your interview...', { icon: '⏱️', duration: 3000 });
+      toast('Session time completed. Auto-submitting evaluation...', { icon: '⏱️', duration: 3000 });
     } else {
-      toast.error('Interview terminated: ' + reason);
+      toast.error('Session terminated: ' + reason);
     }
     setTimeout(() => {
-      addToTranscript({ question: currentQuestion || 'N/A', answer: reason });
+      addToTranscript({
+        question: currentQuestion || 'N/A',
+        answer: isTechnical ? codeAnswer : answerText || 'No answer provided.',
+      });
       navigate('/feedback');
     }, 2000);
-  }, [addToTranscript, currentQuestion, navigate]);
+  }, [addToTranscript, currentQuestion, navigate, isTechnical, codeAnswer, answerText]);
 
   useEffect(() => {
     initializeFaceDetector().then(() => setDetectorReady(true)).catch(console.error);
     return () => { disposeFaceDetector(); };
   }, []);
 
-  // Auto-enter fullscreen on mount (fallback if VerificationPage request failed)
   useEffect(() => {
     if (!document.fullscreenElement) {
       document.documentElement.requestFullscreen().then(() => {
         setIsFullscreen(true);
-      }).catch(() => {
-        // Fullscreen blocked - user may need to click the fullscreen button
-      });
+      }).catch(() => {});
     }
   }, []);
 
@@ -158,13 +140,13 @@ export default function InterviewPage() {
           await videoRef.current.play();
         }
       } catch {
-        // Camera access denied - proctoring will be limited
+        // Camera access limited
       }
     };
     startCam();
     return () => {
       cancelAnimationFrame(animFrameRef.current);
-      streamRef.current?.getTracks().forEach(t => t.stop());
+      streamRef.current?.getTracks().forEach((t) => t.stop());
     };
   }, []);
 
@@ -212,9 +194,9 @@ export default function InterviewPage() {
             setMultipleFaceWarningCount(multipleFaceWarningCountRef.current);
             multipleFaceSinceRef.current = now;
             if (multipleFaceWarningCountRef.current >= 2) {
-              terminateInterview(`Multiple people detected (${result.count} faces). Interview terminated after 2 warnings.`);
+              terminateInterview(`Multiple people detected (${result.count} faces). Terminated after 2 warnings.`);
             } else {
-              toast(`Warning: Multiple faces detected (${result.count} faces). 1 warning remaining before termination.`, { icon: '⚠️', duration: 5000 });
+              toast(`Warning: Multiple faces detected (${result.count} faces). 1 warning remaining.`, { icon: '⚠️', duration: 5000 });
             }
           }
         } else {
@@ -233,9 +215,9 @@ export default function InterviewPage() {
             setNoFaceWarningCount(noFaceWarningCountRef.current);
             noFaceSinceRef.current = now;
             if (noFaceWarningCountRef.current >= 2) {
-              terminateInterview('No face detected. Interview terminated after 2 warnings.');
+              terminateInterview('No face detected in camera feed. Terminated after 2 warnings.');
             } else {
-              toast('Warning: No face detected for 10 seconds. 1 warning remaining before termination.', { icon: '⚠️', duration: 5000 });
+              toast('Warning: No face detected. 1 warning remaining before termination.', { icon: '⚠️', duration: 5000 });
             }
           }
         } else {
@@ -278,25 +260,29 @@ export default function InterviewPage() {
 
   const localEscCountRef = useRef(0);
   const localFullscreenCountRef = useRef(0);
+  const localTabSwitchWarningCountRef = useRef(0);
 
   useEffect(() => {
     const handleVisibility = () => {
       if (document.hidden && !terminatedRef.current) {
-        terminateInterview('Tab switching detected. Cheating violation.');
+        if (localTabSwitchWarningCountRef.current === 0) {
+          localTabSwitchWarningCountRef.current++;
+          toast('Warning: Tab switching detected. Stay focused.', { icon: '⚠️', duration: 5000 });
+        } else {
+          terminateInterview('Tab switching detected. Integrity violation.');
+        }
       }
     };
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && !terminatedRef.current) {
         e.preventDefault();
-
         localEscCountRef.current++;
         incrementEscCount();
-
         if (localEscCountRef.current >= 2) {
-          terminateInterview('Escape key pressed twice. Violation.');
+          terminateInterview('Escape key pressed twice. Integrity violation.');
         } else {
-          toast(`Press ESC again to terminate. (${localEscCountRef.current}/2)`, { icon: '⚠️' });
+          toast(`Warning: Escape key pressed (${localEscCountRef.current}/2). Next press terminates session.`, { icon: '⚠️' });
         }
       }
     };
@@ -304,11 +290,10 @@ export default function InterviewPage() {
     const handleFullscreen = () => {
       if (!document.fullscreenElement && !terminatedRef.current) {
         localFullscreenCountRef.current++;
-
         if (localFullscreenCountRef.current >= 2) {
-          terminateInterview('Exited fullscreen twice. Violation.');
+          terminateInterview('Exited fullscreen twice. Integrity violation.');
         } else {
-          toast('Don\'t exit fullscreen. Press again to terminate. (1/2)', { icon: '⚠️' });
+          toast('Warning: Stay in fullscreen mode (1/2 exits). Next exit terminates session.', { icon: '⚠️' });
         }
       }
     };
@@ -324,21 +309,18 @@ export default function InterviewPage() {
     };
   }, [terminateInterview, incrementEscCount]);
 
-  // Check speech recognition support
   useEffect(() => {
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
       setSpeechSupported(false);
       return;
     }
-    // Speech recognition requires HTTPS or localhost
     const isSecure = window.location.protocol === 'https:' || window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1';
     if (!isSecure) {
       setSpeechSupported(false);
     }
   }, []);
 
-  // Cleanup speech recognition on unmount
   useEffect(() => {
     return () => {
       if (recognitionRef.current) {
@@ -366,13 +348,13 @@ export default function InterviewPage() {
       setCurrentQuestion(result.question);
       if (isTechnical) {
         setCodeAnswer(DEFAULT_TEMPLATES[language] || DEFAULT_TEMPLATES.python);
+        setCodeOutput(null);
       } else {
         setAnswerText('');
       }
-      setCodeOutput(null);
       setTranscriptText('');
     } catch {
-      toast.error('Failed to generate question');
+      toast.error('Failed to generate next question');
     }
     setLoading(false);
   };
@@ -402,17 +384,30 @@ export default function InterviewPage() {
     const stripped = codeAnswer.trim();
     const defaultCode = (DEFAULT_TEMPLATES[language] || DEFAULT_TEMPLATES.python).trim();
     if (!stripped || stripped === defaultCode) {
-      toast.error('Write some code first');
+      toast.error('Write code before executing');
       return;
     }
     setRunningCode(true);
     try {
-      const result = await interviewAPI.executeCode({ language, code: codeAnswer });
-      setCodeOutput(result);
-    } catch {
-      toast.error('Code execution failed');
+      const result: any = await interviewAPI.executeCode({ language, code: codeAnswer });
+      if (result && result.error) {
+        setCodeOutput({ error: result.error, code: result.code !== undefined ? result.code : -1 });
+      } else if (result && (result.stdout !== undefined || result.stderr !== undefined || result.code !== undefined)) {
+        setCodeOutput({
+          stdout: result.stdout || '',
+          stderr: result.stderr || '',
+          code: result.code !== undefined ? result.code : 0,
+        });
+      } else if (result && result.code === 0) {
+        setCodeOutput({ stdout: '', stderr: '', code: 0 });
+      } else {
+        setCodeOutput({ error: 'Unknown execution error', code: -1 });
+      }
+    } catch (e: any) {
+      setCodeOutput({ error: e?.message || 'Code execution failed', code: -1 });
+    } finally {
+      setRunningCode(false);
     }
-    setRunningCode(false);
   };
 
   const toggleFullscreen = () => {
@@ -432,13 +427,13 @@ export default function InterviewPage() {
         recognitionRef.current = null;
       }
       setIsRecording(false);
-      toast('Recording stopped', { icon: '🎤' });
+      toast('Speech recording paused', { icon: '🎤' });
       return;
     }
 
     const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
     if (!SpeechRecognition) {
-      toast.error('Speech recognition not supported in this browser. Use Chrome, Edge, or Safari.');
+      toast.error('Speech recognition not supported in this browser.');
       return;
     }
 
@@ -467,13 +462,9 @@ export default function InterviewPage() {
 
     recognition.onerror = (event: SpeechRecognitionErrorEvent) => {
       if (event.error === 'no-speech') {
-        toast('No speech detected. Make sure your mic is working and try again.', { icon: '🎤' });
+        toast('No speech detected. Please speak into microphone.', { icon: '🎤' });
       } else if (event.error === 'not-allowed') {
-        toast.error('Microphone blocked. Click the lock icon in the address bar and allow microphone access.');
-      } else if (event.error === 'network') {
-        toast.error('Network error. Speech recognition requires internet connection.');
-      } else if (event.error === 'aborted') {
-        // User stopped or restarted - ignore
+        toast.error('Microphone blocked. Please allow browser mic access.');
       } else {
         toast.error(`Speech recognition error: ${event.error}`);
       }
@@ -488,9 +479,9 @@ export default function InterviewPage() {
       recognitionRef.current = recognition;
       recognition.start();
       setIsRecording(true);
-      toast('Recording started - speak your answer now', { icon: '🎤' });
-    } catch (err) {
-      toast.error('Failed to start speech recognition');
+      toast('Recording started - speak your response', { icon: '🎤' });
+    } catch {
+      toast.error('Failed to initiate speech recognition');
       setIsRecording(false);
     }
   }, [isRecording, answerText, setAnswerText]);
@@ -503,316 +494,497 @@ export default function InterviewPage() {
 
   if (terminated) {
     return (
-      <div className="min-h-screen flex items-center justify-center">
-        <motion.div initial={{ scale: 0.8, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="glass rounded-2xl p-12 text-center max-w-md">
-          <div className={`w-20 h-20 rounded-full flex items-center justify-center mx-auto mb-6 ${
-            isTimeout ? 'bg-blue-500/20' : 'bg-red-500/20'
+      <div className="min-h-screen flex items-center justify-center bg-[#070b14] text-slate-100 p-4">
+        <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} className="surface-card rounded-2xl p-8 max-w-md text-center border border-slate-800 shadow-modal">
+          <div className={`w-14 h-14 rounded-full flex items-center justify-center mx-auto mb-4 border ${
+            isTimeout ? 'bg-indigo-500/10 border-indigo-500/20 text-indigo-400' : 'bg-rose-500/10 border-rose-500/20 text-rose-400'
           }`}>
-            {isTimeout ? (
-              <FiClock className="w-10 h-10 text-blue-400" />
-            ) : (
-              <FiAlertTriangle className="w-10 h-10 text-red-400" />
-            )}
+            {isTimeout ? <FiClock className="w-6 h-6" /> : <FiAlertTriangle className="w-6 h-6" />}
           </div>
-          <h2 className="text-2xl font-bold text-white mb-3">
-            {isTimeout ? "Time's Up!" : 'Interview Terminated'}
+          <h2 className="text-xl font-bold text-white mb-2 font-display">
+            {isTimeout ? "Session Completed" : 'Interview Terminated'}
           </h2>
-          <p className="text-dark-400 mb-6">{terminationReason}</p>
-          <p className="text-dark-500 text-sm">Redirecting to feedback...</p>
+          <p className="text-xs text-slate-400 mb-6 leading-relaxed">{terminationReason}</p>
+          <div className="flex items-center justify-center gap-2 text-xs font-mono text-indigo-400">
+            <div className="w-3.5 h-3.5 border-2 border-indigo-400/30 border-t-indigo-400 rounded-full animate-spin" />
+            <span>Compiling your interview report...</span>
+          </div>
         </motion.div>
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen flex flex-col">
-      {/* Top Bar */}
-      <header className="glass border-b border-dark-700/50 sticky top-0 z-30">
-        <div className="max-w-full mx-auto px-4 py-3 flex items-center justify-between">
+    <div className="min-h-screen flex flex-col bg-[#070b14] text-slate-100">
+      {/* Precision Topbar */}
+      <header className="nav-blur sticky top-0 z-30 shrink-0">
+        <div className="max-w-full mx-auto px-4 sm:px-6 py-2.5 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-2.5 h-2.5 rounded-full bg-red-500 live-indicator" />
-            <h1 className="text-sm sm:text-base font-semibold text-white truncate">
-              {config?.role} - {config?.roundType}
-            </h1>
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-emerald-400 live-indicator" />
+              <span className="text-xs font-mono font-semibold text-slate-200">
+                ASSESSMENT IN PROGRESS
+              </span>
+            </div>
+            <span className="text-slate-700 hidden sm:inline">&bull;</span>
+            <span className="text-xs text-slate-400 font-medium hidden sm:inline truncate max-w-xs">
+              {config?.role} ({config?.roundType})
+            </span>
           </div>
 
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-3">
+            {/* Timer countdown pill */}
             {remaining !== null ? (
-              <div className={`px-3 py-1.5 rounded-lg font-mono text-sm font-bold ${
-                remaining < 60 ? 'bg-red-500/20 text-red-400 animate-pulse' : 'bg-dark-800 text-white'
-              }`}>
-                <FiClock className="inline w-3.5 h-3.5 mr-1" />
-                {formatTime(remaining)}
+              <div
+                className={`px-3 py-1 rounded-md font-mono text-xs font-bold tabular-nums border flex items-center gap-1.5 ${
+                  remaining < 60
+                    ? 'bg-rose-500/15 border-rose-500/30 text-rose-400 animate-pulse'
+                    : 'bg-slate-900 border-slate-800 text-slate-200'
+                }`}
+              >
+                <FiClock className="w-3.5 h-3.5 text-slate-400" />
+                <span>{formatTime(remaining)}</span>
               </div>
             ) : (
-              <span className="text-dark-500 text-sm italic">No Timer</span>
+              <span className="text-[11px] font-mono text-slate-500 px-2 py-0.5 rounded bg-slate-900 border border-slate-800">
+                UNTIMED SESSION
+              </span>
             )}
 
-            <div className={`px-3 py-1.5 rounded-lg text-xs font-medium ${
-              faceCount === 1 ? 'bg-green-500/10 text-green-400' :
-              faceCount > 1 ? 'bg-red-500/10 text-red-400 animate-pulse' :
-              'bg-yellow-500/10 text-yellow-400'
-            }`}>
-              <FiMonitor className="inline w-3.5 h-3.5 mr-1" />
-              {faceCount === 1 && 'Face OK'}
-              {faceCount > 1 && `${faceCount} Faces! (Warn ${multipleFaceWarningCount}/2)`}
-              {faceCount === 0 && `No Face (Warn ${noFaceWarningCount}/2)`}
+            {/* Proctoring Status Pill */}
+            <div
+              className={`px-2.5 py-1 rounded-md text-[11px] font-mono border flex items-center gap-1.5 ${
+                faceCount === 1
+                  ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
+                  : faceCount > 1
+                  ? 'bg-rose-500/15 border-rose-500/30 text-rose-400 animate-pulse'
+                  : 'bg-amber-500/15 border-amber-500/30 text-amber-400'
+              }`}
+            >
+              <FiMonitor className="w-3.5 h-3.5" />
+              <span>
+                {faceCount === 1 && 'PROCTORED &bull; VERIFIED'}
+                {faceCount > 1 && `WARN: ${faceCount} FACES (${multipleFaceWarningCount}/2)`}
+                {faceCount === 0 && `WARN: NO FACE (${noFaceWarningCount}/2)`}
+              </span>
             </div>
 
-            <button onClick={toggleFullscreen} className="p-1.5 rounded-lg hover:bg-dark-800 text-dark-400 hover:text-white transition-colors">
-              {isFullscreen ? <FiMinimize2 className="w-4 h-4" /> : <FiMaximize2 className="w-4 h-4" />}
+            {/* Fullscreen Toggle */}
+            <button
+              onClick={toggleFullscreen}
+              className="p-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-white transition-colors"
+              title={isFullscreen ? 'Exit Fullscreen' : 'Enter Fullscreen'}
+            >
+              {isFullscreen ? <FiMinimize2 className="w-3.5 h-3.5" /> : <FiMaximize2 className="w-3.5 h-3.5" />}
             </button>
 
+            {/* End Session Early */}
             <button
-              onClick={() => terminateInterview('Candidate ended interview manually.')}
-              className="px-3 py-1.5 rounded-lg bg-red-600/20 text-red-400 hover:bg-red-600/30 text-xs font-medium transition-colors"
+              onClick={() => setShowEndConfirm(true)}
+              className="px-3 py-1 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 border border-rose-500/30 text-rose-400 text-xs font-semibold transition-colors"
             >
-              End Early
+              End Session
             </button>
           </div>
         </div>
       </header>
 
-      <main className="flex-1 flex">
-        {/* Left: Main Content */}
-        <div className="flex-1 flex flex-col p-4 sm:p-6 overflow-y-auto">
-          {/* Transcript History */}
+      {/* Main Assessment Workbench */}
+      <main className="flex-1 flex overflow-hidden">
+        {/* Left Column: Problem, Answer Studio, & Terminal */}
+        <div className="flex-1 flex flex-col p-4 sm:p-6 overflow-y-auto space-y-5">
+          {/* Previous Questions Toggle if exists */}
           {transcript.length > 0 && (
-            <div className="mb-6 space-y-4">
-              {transcript.map((entry, i) => (
-                <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="glass rounded-xl p-4">
-                  <div className="flex items-start gap-3">
-                    <div className="w-8 h-8 rounded-full bg-primary-600/20 flex items-center justify-center shrink-0">
-                      <span className="text-xs font-bold text-primary-400">Q{i + 1}</span>
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-dark-200 text-sm mb-2">{entry.question}</p>
-                      <div className="bg-dark-900/50 rounded-lg p-3">
-                        <p className="text-dark-400 text-xs mb-1 font-medium">Your Answer:</p>
-                        {isTechnical ? (
-                          <pre className="text-sm text-dark-200 font-mono overflow-x-auto whitespace-pre-wrap">{entry.answer}</pre>
-                        ) : (
-                          <p className="text-dark-200 text-sm">{entry.answer}</p>
-                        )}
+            <div>
+              <button
+                type="button"
+                onClick={() => setShowHistoryDrawer(!showHistoryDrawer)}
+                className="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#0b1120] border border-slate-800 text-xs text-slate-400 hover:text-white transition-colors"
+              >
+                <FiLayers className="w-3.5 h-3.5 text-indigo-400" />
+                <span>Previous Questions Answered ({transcript.length})</span>
+                {showHistoryDrawer ? <FiChevronUp className="w-3 h-3" /> : <FiChevronDown className="w-3 h-3" />}
+              </button>
+
+              <AnimatePresence>
+                {showHistoryDrawer && (
+                  <motion.div
+                    initial={{ height: 0, opacity: 0 }}
+                    animate={{ height: 'auto', opacity: 1 }}
+                    exit={{ height: 0, opacity: 0 }}
+                    className="mt-3 space-y-3"
+                  >
+                    {transcript.map((entry, idx) => (
+                      <div key={idx} className="surface-card rounded-xl p-4 border border-slate-800 text-xs">
+                        <div className="flex items-center gap-2 mb-2 text-indigo-400 font-mono font-semibold">
+                          <span>Q{idx + 1}:</span>
+                          <span className="text-slate-300 font-sans">{entry.question}</span>
+                        </div>
+                        <div className="bg-[#070b14] p-3 rounded border border-slate-800/80 font-mono text-slate-400 overflow-x-auto whitespace-pre-wrap">
+                          {entry.answer}
+                        </div>
                       </div>
-                    </div>
-                  </div>
-                </motion.div>
-              ))}
+                    ))}
+                  </motion.div>
+                )}
+              </AnimatePresence>
             </div>
           )}
 
-          {/* Current Question */}
-          <div className="glass rounded-2xl p-6 mb-6">
-            <div className="flex items-center gap-2 mb-4">
-              <span className="px-2.5 py-1 rounded-lg bg-primary-600/20 text-primary-400 text-xs font-bold">
-                Q{questionNumber}
-              </span>
-              <span className="text-dark-400 text-sm">
-                {isTechnical ? 'Technical Question' : 'Behavioral Question'}
+          {/* Current Question Card */}
+          <div className="surface-card rounded-xl p-5 border border-slate-800 shadow-elevated">
+            <div className="flex items-center justify-between mb-3">
+              <div className="flex items-center gap-2">
+                <span className="px-2 py-0.5 rounded text-[11px] font-mono font-bold bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                  QUESTION {questionNumber}
+                </span>
+                <span className="text-xs font-mono text-slate-400">
+                  {config?.category || 'General'}
+                </span>
+              </div>
+              <span className="text-[11px] font-mono text-slate-500 uppercase">
+                {isTechnical ? 'Algorithmic / Code Problem' : 'Behavioral & Scenario'}
               </span>
             </div>
 
             {loading ? (
-              <div className="space-y-3">
-                <div className="h-4 bg-dark-800 rounded w-3/4 shimmer" />
-                <div className="h-4 bg-dark-800 rounded w-1/2 shimmer" />
+              <div className="space-y-2 py-2">
+                <div className="h-4 bg-slate-800/70 rounded w-3/4 shimmer" />
+                <div className="h-4 bg-slate-800/70 rounded w-1/2 shimmer" />
               </div>
             ) : (
-              <p className="text-white text-base leading-relaxed">{currentQuestion}</p>
+              <h3 className="text-base sm:text-lg font-semibold text-white leading-relaxed font-sans">
+                {currentQuestion}
+              </h3>
             )}
           </div>
 
-          {/* Answer Section */}
+          {/* Workspace Body: Technical IDE or Behavioral Voice Studio */}
           {isTechnical ? (
-            <div className="glass rounded-2xl p-6 flex-1 flex flex-col">
-              <div className="flex items-center justify-between mb-4">
+            <div className="surface-card rounded-xl p-5 border border-slate-800 shadow-elevated flex-1 flex flex-col space-y-4">
+              {/* IDE Action Bar */}
+              <div className="flex flex-wrap items-center justify-between gap-3 pb-3 border-b border-slate-800/80">
                 <div className="flex items-center gap-2">
-                  <FiCode className="w-4 h-4 text-primary-400" />
-                  <span className="font-semibold text-white text-sm">Code Editor</span>
+                  <FiCode className="w-4 h-4 text-indigo-400" />
+                  <span className="text-xs font-semibold text-slate-200 uppercase tracking-wider font-mono">
+                    Development Sandbox
+                  </span>
                 </div>
+
                 <div className="flex items-center gap-2">
-                  <select
-                    value={language}
-                    onChange={(e) => handleLanguageChange(e.target.value)}
-                    className="px-3 py-1.5 bg-dark-900/50 border border-dark-700 rounded-lg text-white text-sm focus:border-primary-500 max-w-[160px]"
-                  >
-                    {LANGUAGES.map(l => <option key={l.value} value={l.value}>{l.label}</option>)}
-                  </select>
+                  {/* Language Selector */}
+                  <div className="relative">
+                    <select
+                      value={language}
+                      onChange={(e) => handleLanguageChange(e.target.value)}
+                      className="appearance-none pl-3 pr-8 py-1.5 bg-[#070b14] border border-slate-700/80 rounded-lg text-white text-xs font-mono focus:border-indigo-500 transition-colors"
+                    >
+                      {LANGUAGES.map((l) => (
+                        <option key={l.value} value={l.value}>
+                          {l.label}
+                        </option>
+                      ))}
+                    </select>
+                    <FiChevronDown className="absolute right-2.5 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500 pointer-events-none" />
+                  </div>
+
+                  {/* Reset Template */}
                   <button
+                    type="button"
                     onClick={() => {
                       setCodeAnswer(DEFAULT_TEMPLATES[language] || DEFAULT_TEMPLATES.python);
                       setCodeOutput(null);
                     }}
-                    className="px-3 py-1.5 bg-dark-800 hover:bg-dark-700 text-dark-300 hover:text-white rounded-lg text-sm font-medium flex items-center gap-1.5 transition-colors border border-dark-600"
-                    title="Reset code to template"
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-lg text-xs font-medium text-slate-300 hover:text-white transition-colors"
+                    title="Reset to boilerplate code"
                   >
                     <FiRefreshCw className="w-3.5 h-3.5" />
-                    Reset
+                    <span className="hidden sm:inline">Reset</span>
                   </button>
+
+                  {/* Run Code Button */}
                   <button
+                    type="button"
                     onClick={handleRunCode}
                     disabled={runningCode}
-                    className="px-4 py-1.5 bg-green-600 hover:bg-green-500 text-white rounded-lg text-sm font-medium flex items-center gap-1.5 transition-colors disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-4 py-1.5 bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg text-xs font-semibold shadow-subtle transition-all disabled:opacity-50"
                   >
-                    {runningCode ? <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" /> : <FiPlay className="w-3.5 h-3.5" />}
-                    Run
+                    {runningCode ? (
+                      <div className="w-3.5 h-3.5 border-2 border-white/30 border-t-white rounded-full animate-spin" />
+                    ) : (
+                      <FiPlay className="w-3.5 h-3.5 fill-white" />
+                    )}
+                    <span>Run Solution</span>
                   </button>
                 </div>
               </div>
 
+              {/* Code Editor */}
               <CodeEditor
                 value={codeAnswer}
                 onChange={setCodeAnswer}
                 language={language}
-                placeholder="// Write your code here..."
+                placeholder="// Write your implementation here..."
                 className="flex-1 min-h-[300px]"
+                onFilesChange={setCodeFiles}
+                files={codeFiles}
               />
 
+              {/* Terminal Output */}
               {codeOutput && (
-                <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }} className="mt-4">
-                  <div className="bg-dark-950 border border-dark-700 rounded-xl p-4">
-                    <p className="text-xs font-medium text-dark-500 mb-2">Output</p>
-                    {typeof codeOutput === 'object' && codeOutput.error ? (
-                      <p className="text-red-400 text-sm font-mono">{codeOutput.error}</p>
-                    ) : typeof codeOutput === 'object' ? (
-                      <>
-                        {codeOutput.code !== 0 && (
-                          <p className="text-red-400 text-sm mb-1">Exit Code: {codeOutput.code}</p>
-                        )}
-                        {codeOutput.stderr && <pre className="text-red-300 text-sm font-mono whitespace-pre-wrap">{codeOutput.stderr}</pre>}
-                        {codeOutput.stdout && <pre className="text-green-300 text-sm font-mono whitespace-pre-wrap">{codeOutput.stdout}</pre>}
-                        {!codeOutput.stdout && !codeOutput.stderr && codeOutput.code === 0 && (
-                          <p className="text-dark-400 text-sm">Execution successful (no output)</p>
-                        )}
-                      </>
-                    ) : (
-                      <pre className="text-dark-200 text-sm font-mono whitespace-pre-wrap">{String(codeOutput)}</pre>
+                <div className="rounded-xl border border-slate-800 bg-[#060910] p-4 text-xs font-mono">
+                  <div className="flex items-center justify-between pb-2 mb-2 border-b border-slate-800 text-slate-500">
+                    <span className="flex items-center gap-1.5 text-slate-400">
+                      <FiTerminal className="w-3.5 h-3.5 text-indigo-400" />
+                      Execution Output
+                    </span>
+                    {codeOutput.code !== undefined && (
+                      <span className={codeOutput.code === 0 ? 'text-emerald-400' : 'text-rose-400'}>
+                        Exit Status: {codeOutput.code}
+                      </span>
                     )}
                   </div>
-                </motion.div>
+
+                  {codeOutput.code === -1 ? (
+                    <p className="text-rose-400 whitespace-pre-wrap">Code execution error: {codeOutput.stderr || codeOutput.error || 'Unknown execution error'}</p>
+                  ) : codeOutput.error ? (
+                    <p className="text-rose-400 whitespace-pre-wrap">{codeOutput.error}</p>
+                  ) : codeOutput.stdout !== undefined || codeOutput.stderr !== undefined ? (
+                    <div className="space-y-1.5">
+                      {codeOutput.stderr && codeOutput.stderr.trim().length > 0 && (
+                        <pre className="text-rose-400 whitespace-pre-wrap">{codeOutput.stderr}</pre>
+                      )}
+                      {codeOutput.stdout && codeOutput.stdout.trim().length > 0 && (
+                        <pre className="text-emerald-400 whitespace-pre-wrap">{codeOutput.stdout}</pre>
+                      )}
+                      {(!codeOutput.stderr || codeOutput.stderr.trim().length === 0) && (!codeOutput.stdout || codeOutput.stdout.trim().length === 0) && codeOutput.code === 0 && (
+                        <p className="text-slate-500 italic">Program executed successfully with no output.</p>
+                      )}
+                    </div>
+                  ) : (
+                    <pre className="text-slate-300 whitespace-pre-wrap">{String(codeOutput)}</pre>
+                  )}
+                </div>
               )}
             </div>
           ) : (
-            /* HR / Behavioral Answer with Voice Input */
-            <div className="glass rounded-2xl p-6 flex-1">
-              <div className="flex items-center justify-between mb-4">
+            /* Behavioral / Scenario Studio */
+            <div className="surface-card rounded-xl p-5 border border-slate-800 shadow-elevated flex-1 flex flex-col space-y-4">
+              <div className="flex items-center justify-between pb-3 border-b border-slate-800/80">
                 <div className="flex items-center gap-2">
-                  <FiMic className="w-4 h-4 text-primary-400" />
-                  <span className="font-semibold text-white text-sm">Your Answer</span>
+                  <FiMic className="w-4 h-4 text-indigo-400" />
+                  <span className="text-xs font-semibold text-slate-200 uppercase tracking-wider font-mono">
+                    Speech & Verbal Formulation
+                  </span>
                 </div>
+
                 {speechSupported && (
                   <button
+                    type="button"
                     onClick={toggleRecording}
-                    className={`px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition-all ${
+                    className={`inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all ${
                       isRecording
-                        ? 'bg-red-600 hover:bg-red-500 text-white animate-pulse'
-                        : 'bg-dark-800 hover:bg-dark-700 text-dark-300 hover:text-white border border-dark-600 hover:border-dark-500'
+                        ? 'bg-rose-600 hover:bg-rose-500 text-white animate-pulse shadow-subtle'
+                        : 'bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-300 hover:text-white'
                     }`}
                   >
                     {isRecording ? (
                       <>
-                        <FiMicOff className="w-4 h-4" />
-                        Stop Recording
+                        <FiMicOff className="w-3.5 h-3.5" />
+                        <span>Stop Voice Recording</span>
                       </>
                     ) : (
                       <>
-                        <FiMic className="w-4 h-4" />
-                        Record Voice Answer
+                        <FiMic className="w-3.5 h-3.5 text-indigo-400" />
+                        <span>Record Verbal Answer</span>
                       </>
                     )}
                   </button>
                 )}
               </div>
 
-              {/* Live transcription preview */}
+              {/* Real-time Listening Stream Banner */}
               {isRecording && transcriptText && (
-                <div className="mb-3 p-3 rounded-xl bg-primary-600/10 border border-primary-500/20">
-                  <p className="text-xs font-medium text-primary-400 mb-1">Listening...</p>
-                  <p className="text-dark-200 text-sm">{transcriptText}</p>
+                <div className="p-3 rounded-lg bg-indigo-500/10 border border-indigo-500/20 text-xs text-indigo-300 space-y-1">
+                  <span className="font-mono text-[10px] uppercase font-bold text-indigo-400">
+                    Live Acoustic Stream:
+                  </span>
+                  <p className="italic">{transcriptText}</p>
                 </div>
               )}
 
-              {!speechSupported && (
-                <div className="mb-3 p-3 rounded-xl bg-yellow-500/10 border border-yellow-500/20 text-yellow-400 text-sm">
-                  Speech recognition is not supported in this browser. Please type your answer.
-                </div>
-              )}
-
+              {/* Text Area for verbal transcription / typing */}
               <textarea
                 value={answerText}
                 onChange={(e) => setAnswerText(e.target.value)}
-                className="w-full min-h-[200px] bg-dark-900/50 border border-dark-700 rounded-xl p-4 text-white resize-none focus:border-primary-500 focus:ring-1 focus:ring-primary-500 placeholder-dark-600"
-                placeholder={isRecording ? 'Speak your answer - it will appear here...' : 'Type your answer here, or use the Record button above...'}
+                placeholder={
+                  isRecording
+                    ? 'Listening... Your spoken answer is being transcribed in real-time.'
+                    : 'Articulate your response here, or click Record Verbal Answer to transcribe speech automatically...'
+                }
+                className="w-full flex-1 min-h-[220px] p-4 bg-[#070b14] border border-slate-800 rounded-xl text-slate-100 text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 placeholder-slate-600 resize-none leading-relaxed"
               />
 
-              <p className="text-dark-500 text-xs mt-2">
-                {isRecording ? 'Speak clearly into your microphone. Click Stop when done.' : 'You can type your answer or use voice recording.'}
-              </p>
+              <div className="flex items-center justify-between text-[11px] text-slate-500 pt-1">
+                <span>
+                  Words: {answerText.trim() ? answerText.trim().split(/\s+/).length : 0} &bull; Recommended framework: STAR (Situation, Task, Action, Result)
+                </span>
+                <span>Type or speak naturally</span>
+              </div>
             </div>
           )}
 
-          {/* Action Buttons */}
-          <div className="flex gap-4 mt-6">
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
+          {/* Bottom Assessment Actions */}
+          <div className="flex flex-col sm:flex-row gap-3 pt-2">
+            <button
+              type="button"
               onClick={handleNextQuestion}
-              className="flex-1 py-3 bg-dark-800 hover:bg-dark-700 text-white rounded-xl font-medium flex items-center justify-center gap-2 transition-colors border border-dark-600"
+              className="flex-1 py-3 px-4 bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-200 hover:text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
             >
-              <FiSend className="w-4 h-4" /> Next Question
-            </motion.button>
-            <motion.button
-              whileHover={{ scale: 1.02 }}
-              whileTap={{ scale: 0.98 }}
-              onClick={handleEndInterview}
-              className="flex-1 py-3 bg-gradient-to-r from-primary-600 to-purple-600 hover:from-primary-500 hover:to-purple-500 text-white rounded-xl font-semibold flex items-center justify-center gap-2 transition-all shadow-lg"
+              <FiSend className="w-4 h-4" />
+              <span>Next Assessment Question</span>
+            </button>
+
+            <button
+              type="button"
+              onClick={() => setShowEndConfirm(true)}
+              className="flex-1 py-3 px-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-2 shadow-subtle hover:shadow transition-all"
             >
-              <FiSquare className="w-4 h-4" /> End & Get Feedback
-            </motion.button>
+              <FiSquare className="w-4 h-4 fill-white" />
+              <span>Submit & Generate Evaluation Report</span>
+            </button>
           </div>
         </div>
 
-        {/* Right: Proctoring Sidebar */}
-        <div className="hidden lg:flex w-72 border-l border-dark-700/50 glass flex-col p-4">
-          <div className="flex items-center gap-2 mb-3">
-            <div className="w-2 h-2 rounded-full bg-red-500 live-indicator" />
-            <span className="text-xs font-semibold text-dark-300 uppercase tracking-wider">Proctoring</span>
+        {/* Right Column: Live Proctoring & Integrity Telemetry */}
+        <div className="hidden lg:flex w-80 border-l border-slate-800/80 bg-[#090d16] flex-col p-5 overflow-y-auto space-y-5">
+          <div className="flex items-center justify-between pb-3 border-b border-slate-800/80">
+            <div className="flex items-center gap-2">
+              <FiShield className="w-4 h-4 text-indigo-400" />
+              <span className="text-xs font-mono font-semibold uppercase tracking-wider text-slate-200">
+                Integrity Monitor
+              </span>
+            </div>
+            <span className="w-2 h-2 rounded-full bg-emerald-400 live-indicator" />
           </div>
 
-          <div className="relative rounded-xl overflow-hidden bg-dark-900 aspect-video mb-3">
-            <video ref={videoRef} className="w-full h-full object-cover" playsInline muted />
+          {/* Live Viewfinder */}
+          <div className="relative aspect-video rounded-xl overflow-hidden bg-[#070b14] border border-slate-800 shadow-inner">
+            <video
+              ref={videoRef}
+              className="w-full h-full object-cover"
+              playsInline
+              muted
+            />
             <canvas
               ref={canvasRef}
               className="absolute inset-0 w-full h-full"
               style={{ transform: 'scaleX(-1)' }}
             />
             {!detectorReady && (
-              <div className="absolute inset-0 flex items-center justify-center bg-dark-900/80">
-                <div className="w-6 h-6 border-2 border-primary-400/30 border-t-primary-400 rounded-full animate-spin" />
+              <div className="absolute inset-0 flex items-center justify-center bg-[#070b14]/80 text-xs font-mono text-slate-400">
+                Initializing Vision Tasks...
               </div>
             )}
           </div>
 
-          <div className={`p-3 rounded-xl text-sm font-medium ${
-            faceCount === 1 ? 'bg-green-500/10 text-green-400 border border-green-500/20' :
-            faceCount > 1 ? 'bg-red-500/10 text-red-400 border border-red-500/20 animate-pulse' :
-            'bg-yellow-500/10 text-yellow-400 border border-yellow-500/20'
-          }`}>
-            {faceCount === 1 && 'Face detected - monitoring active'}
-            {faceCount > 1 && `${faceCount} faces detected - Warning ${multipleFaceWarningCount}/2`}
-            {faceCount === 0 && `No face detected - Warning ${noFaceWarningCount}/2`}
+          {/* Live Telemetry Card */}
+          <div className="space-y-2.5 text-xs">
+            <div
+              className={`p-3 rounded-lg border flex items-center justify-between ${
+                faceCount === 1
+                  ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
+                  : faceCount > 1
+                  ? 'bg-rose-500/10 border-rose-500/20 text-rose-400'
+                  : 'bg-amber-500/10 border-amber-500/20 text-amber-400'
+              }`}
+            >
+              <span className="font-medium">Candidate Face Status</span>
+              <span className="font-mono text-[11px] font-semibold">
+                {faceCount === 1 ? '1 Verified' : faceCount > 1 ? `${faceCount} Faces` : 'Searching'}
+              </span>
+            </div>
+
+            <div className="surface-card rounded-lg p-3 border border-slate-800 space-y-2 font-mono text-[11px]">
+              <div className="flex justify-between text-slate-400">
+                <span>Multiple-Face Warnings:</span>
+                <span className={multipleFaceWarningCount > 0 ? 'text-rose-400' : 'text-slate-300'}>
+                  {multipleFaceWarningCount} / 2
+                </span>
+              </div>
+              <div className="flex justify-between text-slate-400">
+                <span>No-Face Warnings:</span>
+                <span className={noFaceWarningCount > 0 ? 'text-rose-400' : 'text-slate-300'}>
+                  {noFaceWarningCount} / 2
+                </span>
+              </div>
+              <div className="flex justify-between text-slate-400">
+                <span>Fullscreen Discipline:</span>
+                <span className="text-emerald-400">Enforced</span>
+              </div>
+            </div>
           </div>
 
-          <div className="mt-4 space-y-2 text-xs text-dark-500">
-            <p>• Stay in camera view</p>
-            <p>• No tab switching</p>
-            <p>• Stay in fullscreen</p>
-            <p>• Only 1 person allowed (2 warnings then termination)</p>
-            <p>• Stay visible (2 warnings then termination)</p>
+          {/* Proctoring Rules Summary */}
+          <div className="surface-card rounded-xl p-4 border border-slate-800 text-[11px] text-slate-400 space-y-2">
+            <span className="font-mono font-semibold text-slate-300 uppercase tracking-wider block">
+              Exam Constraints
+            </span>
+            <p>&bull; Remain centered in webcam view.</p>
+            <p>&bull; Tab-switching triggers automatic termination.</p>
+            <p>&bull; Exiting fullscreen more than once terminates session.</p>
+            <p>&bull; Zero video uploaded (processed on-device).</p>
           </div>
         </div>
       </main>
+
+      {/* End Interview Confirmation Modal */}
+      <AnimatePresence>
+        {showEndConfirm && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm px-4"
+            onClick={() => setShowEndConfirm(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="surface-card rounded-2xl p-6 max-w-sm w-full text-center border border-slate-800 shadow-modal"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="w-12 h-12 rounded-full bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center mx-auto mb-4 text-indigo-400">
+                <FiSquare className="w-5 h-5 fill-indigo-400" />
+              </div>
+              <h3 className="text-lg font-bold text-white mb-1.5 font-display">Finish Interview?</h3>
+              <p className="text-slate-400 text-xs mb-6 leading-relaxed">
+                Your code and verbal answers will be compiled into a detailed interview summary.
+              </p>
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setShowEndConfirm(false)}
+                  className="flex-1 py-2 px-3 border border-slate-700 hover:border-slate-600 text-slate-300 hover:text-white rounded-lg text-xs font-semibold transition-colors"
+                >
+                  Resume Session
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowEndConfirm(false);
+                    handleEndInterview();
+                  }}
+                  className="flex-1 py-2 px-3 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold transition-colors shadow-subtle"
+                >
+                  Generate Report
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

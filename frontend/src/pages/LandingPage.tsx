@@ -1,125 +1,23 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import { Link } from 'react-router-dom';
-import { motion, useScroll, useTransform, useInView, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
-  FiArrowRight, FiCheck, FiChevronDown, FiCode, FiCpu, FiUsers,
-  FiTarget, FiTrendingUp, FiZap, FiShield, FiMic, FiMessageSquare,
-  FiStar, FiMenu, FiX, FiPlay, FiBarChart2, FiFileText, FiTerminal,
-  FiMonitor, FiAward, FiClock, FiGlobe, FiLock
+  FiArrowRight, FiCheck, FiChevronDown, FiCode, FiCpu,
+  FiTarget, FiTrendingUp, FiShield, FiMic, FiMessageSquare,
+  FiMenu, FiX, FiPlay, FiBarChart2, FiTerminal,
+  FiMonitor, FiAward, FiClock, FiLock, FiCheckCircle
 } from 'react-icons/fi';
+import BrandLogo from '../components/BrandLogo';
 
 const fadeInUp = {
-  hidden: { opacity: 0, y: 40 },
-  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] } }
+  hidden: { opacity: 0, y: 24 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.5, ease: [0.16, 1, 0.3, 1] } }
 };
 
 const staggerContainer = {
   hidden: { opacity: 0 },
-  visible: { opacity: 1, transition: { staggerChildren: 0.1, delayChildren: 0.2 } }
+  visible: { opacity: 1, transition: { staggerChildren: 0.08, delayChildren: 0.1 } }
 };
-
-const scaleIn = {
-  hidden: { opacity: 0, scale: 0.9 },
-  visible: { opacity: 1, scale: 1, transition: { duration: 0.5, ease: [0.22, 1, 0.36, 1] } }
-};
-
-function AnimatedCounter({ target, suffix = '' }: { target: number; suffix?: string }) {
-  const ref = useRef(null);
-  const isInView = useInView(ref, { once: true });
-  const [count, setCount] = useState(0);
-
-  useEffect(() => {
-    if (!isInView) return;
-    let start = 0;
-    const duration = 2000;
-    const increment = target / (duration / 16);
-    const timer = setInterval(() => {
-      start += increment;
-      if (start >= target) {
-        setCount(target);
-        clearInterval(timer);
-      } else {
-        setCount(Math.floor(start));
-      }
-    }, 16);
-    return () => clearInterval(timer);
-  }, [isInView, target]);
-
-  return <span ref={ref}>{count.toLocaleString()}{suffix}</span>;
-}
-
-function ParticlesField() {
-  const canvasRef = useRef<HTMLCanvasElement>(null);
-
-  useEffect(() => {
-    const canvas = canvasRef.current;
-    if (!canvas) return;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) return;
-
-    canvas.width = window.innerWidth;
-    canvas.height = window.innerHeight;
-
-    const particles: { x: number; y: number; vx: number; vy: number; size: number; opacity: number }[] = [];
-    const count = 80;
-
-    for (let i = 0; i < count; i++) {
-      particles.push({
-        x: Math.random() * canvas.width,
-        y: Math.random() * canvas.height,
-        vx: (Math.random() - 0.5) * 0.5,
-        vy: (Math.random() - 0.5) * 0.5,
-        size: Math.random() * 2 + 0.5,
-        opacity: Math.random() * 0.5 + 0.1,
-      });
-    }
-
-    let animId: number;
-    const animate = () => {
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-      particles.forEach((p, i) => {
-        p.x += p.vx;
-        p.y += p.vy;
-        if (p.x < 0 || p.x > canvas.width) p.vx *= -1;
-        if (p.y < 0 || p.y > canvas.height) p.vy *= -1;
-
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
-        ctx.fillStyle = `rgba(99, 102, 241, ${p.opacity})`;
-        ctx.fill();
-
-        particles.forEach((p2, j) => {
-          if (i >= j) return;
-          const dx = p.x - p2.x;
-          const dy = p.y - p2.y;
-          const dist = Math.sqrt(dx * dx + dy * dy);
-          if (dist < 150) {
-            ctx.beginPath();
-            ctx.moveTo(p.x, p.y);
-            ctx.lineTo(p2.x, p2.y);
-            ctx.strokeStyle = `rgba(99, 102, 241, ${0.08 * (1 - dist / 150)})`;
-            ctx.lineWidth = 0.5;
-            ctx.stroke();
-          }
-        });
-      });
-      animId = requestAnimationFrame(animate);
-    };
-    animate();
-
-    const handleResize = () => {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-    };
-    window.addEventListener('resize', handleResize);
-    return () => {
-      cancelAnimationFrame(animId);
-      window.removeEventListener('resize', handleResize);
-    };
-  }, []);
-
-  return <canvas ref={canvasRef} className="absolute inset-0 pointer-events-none" />;
-}
 
 function Navbar() {
   const [scrolled, setScrolled] = useState(false);
@@ -127,69 +25,68 @@ function Navbar() {
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 20);
-    window.addEventListener('scroll', onScroll);
+    window.addEventListener('scroll', onScroll, { passive: true });
     return () => window.removeEventListener('scroll', onScroll);
   }, []);
 
   return (
-    <motion.nav
-      initial={{ y: -100 }}
-      animate={{ y: 0 }}
-      transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
-        scrolled ? 'glass-nav py-3' : 'py-5 bg-transparent'
+    <nav
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-300 ${
+        scrolled ? 'nav-blur py-3.5 shadow-subtle' : 'py-5 bg-transparent'
       }`}
     >
-      <div className="max-w-7xl mx-auto px-6 flex items-center justify-between">
-        <Link to="/" className="flex items-center gap-2.5 group">
-          <div className="relative w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500 via-purple-500 to-primary-600 flex items-center justify-center shadow-glow transition-all duration-300 group-hover:shadow-glow-lg group-hover:scale-110 overflow-hidden">
-            <div className="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent" />
-            <svg viewBox="0 0 40 40" fill="none" className="w-6 h-6 relative z-10">
-              <rect x="8" y="10" width="4" height="20" rx="2" fill="white"/>
-              <rect x="28" y="10" width="4" height="20" rx="2" fill="white"/>
-              <rect x="8" y="18" width="24" height="4" rx="2" fill="white"/>
-              <circle cx="34" cy="8" r="3" fill="#fbbf24" opacity="0.9"/>
-              <circle cx="6" cy="32" r="2" fill="#34d399" opacity="0.8"/>
-            </svg>
-          </div>
-          <span className="text-xl font-bold text-white tracking-tight">
-            Hire<span className="gradient-text">Ready</span>
-          </span>
-        </Link>
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between">
+        <BrandLogo size="md" />
 
-        <div className="hidden md:flex items-center gap-8">
-          {['Features', 'How It Works', 'Testimonials', 'FAQ'].map((item) => (
-            <a
-              key={item}
-              href={`#${item.toLowerCase().replace(/\s+/g, '-')}`}
-              className="text-sm text-dark-400 hover:text-white transition-colors duration-300 relative group"
-            >
-              {item}
-              <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-to-r from-primary-500 to-purple-500 transition-all duration-300 group-hover:w-full" />
-            </a>
-          ))}
+        <div className="hidden md:flex items-center gap-7">
+          <a
+            href="#platform"
+            className="text-sm font-medium text-slate-400 hover:text-white transition-colors"
+          >
+            Platform
+          </a>
+          <a
+            href="#roles"
+            className="text-sm font-medium text-slate-400 hover:text-white transition-colors"
+          >
+            Role Tracks
+          </a>
+          <a
+            href="#workflow"
+            className="text-sm font-medium text-slate-400 hover:text-white transition-colors"
+          >
+            Methodology
+          </a>
+          <a
+            href="#faq"
+            className="text-sm font-medium text-slate-400 hover:text-white transition-colors"
+          >
+            FAQ
+          </a>
         </div>
 
         <div className="hidden md:flex items-center gap-3">
           <Link
             to="/auth"
-            className="px-4 py-2 text-sm font-medium text-dark-300 hover:text-white transition-colors duration-300"
+            className="px-4 py-2 text-sm font-medium text-slate-300 hover:text-white transition-colors"
           >
-            Log in
+            Sign In
           </Link>
           <Link
             to="/auth"
-            className="px-5 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-primary-600 to-purple-600 rounded-xl hover:from-primary-500 hover:to-purple-500 transition-all duration-300 shadow-glow hover:shadow-glow-lg hover:scale-105 btn-glow ripple"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-lg shadow-sm hover:shadow transition-all"
           >
             Get Started
+            <FiArrowRight className="w-3.5 h-3.5" />
           </Link>
         </div>
 
         <button
           onClick={() => setMobileOpen(!mobileOpen)}
-          className="md:hidden text-dark-400 hover:text-white transition-colors"
+          className="md:hidden p-2 text-slate-400 hover:text-white transition-colors rounded-lg bg-slate-900 border border-slate-800"
+          aria-label="Toggle menu"
         >
-          {mobileOpen ? <FiX className="w-6 h-6" /> : <FiMenu className="w-6 h-6" />}
+          {mobileOpen ? <FiX className="w-5 h-5" /> : <FiMenu className="w-5 h-5" />}
         </button>
       </div>
 
@@ -199,24 +96,48 @@ function Navbar() {
             initial={{ opacity: 0, height: 0 }}
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
-            className="md:hidden glass-nav border-t border-dark-700/50"
+            className="md:hidden nav-blur border-b border-slate-800"
           >
-            <div className="px-6 py-4 space-y-3">
-              {['Features', 'How It Works', 'Testimonials', 'FAQ'].map((item) => (
-                <a
-                  key={item}
-                  href={`#${item.toLowerCase().replace(/\s+/g, '-')}`}
-                  onClick={() => setMobileOpen(false)}
-                  className="block text-sm text-dark-400 hover:text-white transition-colors py-2"
+            <div className="px-5 py-4 space-y-3">
+              <a
+                href="#platform"
+                onClick={() => setMobileOpen(false)}
+                className="block text-sm font-medium text-slate-300 hover:text-white py-1.5"
+              >
+                Platform
+              </a>
+              <a
+                href="#roles"
+                onClick={() => setMobileOpen(false)}
+                className="block text-sm font-medium text-slate-300 hover:text-white py-1.5"
+              >
+                Role Tracks
+              </a>
+              <a
+                href="#workflow"
+                onClick={() => setMobileOpen(false)}
+                className="block text-sm font-medium text-slate-300 hover:text-white py-1.5"
+              >
+                Methodology
+              </a>
+              <a
+                href="#faq"
+                onClick={() => setMobileOpen(false)}
+                className="block text-sm font-medium text-slate-300 hover:text-white py-1.5"
+              >
+                FAQ
+              </a>
+              <div className="pt-3 border-t border-slate-800 flex flex-col gap-2">
+                <Link
+                  to="/auth"
+                  className="w-full text-center py-2 text-sm text-slate-300 hover:text-white"
                 >
-                  {item}
-                </a>
-              ))}
-              <div className="pt-3 border-t border-dark-700/50 space-y-2">
-                <Link to="/auth" className="block text-center py-2.5 text-sm text-dark-300 hover:text-white transition-colors">
-                  Log in
+                  Sign In
                 </Link>
-                <Link to="/auth" className="block text-center py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-primary-600 to-purple-600 rounded-xl">
+                <Link
+                  to="/auth"
+                  className="w-full text-center py-2.5 text-sm font-semibold text-white bg-indigo-600 rounded-lg"
+                >
                   Get Started
                 </Link>
               </div>
@@ -224,142 +145,182 @@ function Navbar() {
           </motion.div>
         )}
       </AnimatePresence>
-    </motion.nav>
+    </nav>
   );
 }
 
 function HeroSection() {
-  const { scrollYProgress } = useScroll();
-  const y = useTransform(scrollYProgress, [0, 1], [0, 200]);
-  const opacity = useTransform(scrollYProgress, [0, 0.3], [1, 0]);
-
   return (
-    <section className="relative min-h-screen flex items-center justify-center overflow-hidden pt-20">
-      <ParticlesField />
+    <section className="relative pt-32 pb-20 sm:pt-40 sm:pb-28 overflow-hidden bg-subtle-grid">
+      {/* Subtle radial ambient glow at the top */}
+      <div className="absolute top-0 left-1/2 -translate-x-1/2 w-[800px] h-[400px] bg-indigo-500/10 blur-[120px] pointer-events-none rounded-full" />
 
-      <div className="absolute inset-0 hero-gradient" />
-      <div className="absolute inset-0 grid-pattern" />
+      <div className="max-w-7xl mx-auto px-4 sm:px-6 relative z-10 text-center">
 
-      <div className="absolute top-1/4 left-1/4 w-96 h-96 bg-primary-600/20 rounded-full blur-3xl animate-blob" />
-      <div className="absolute bottom-1/4 right-1/4 w-96 h-96 bg-purple-600/20 rounded-full blur-3xl animate-blob" style={{ animationDelay: '2s' }} />
-      <div className="absolute top-1/2 left-1/2 w-96 h-96 bg-blue-600/10 rounded-full blur-3xl animate-blob" style={{ animationDelay: '4s' }} />
-
-      <motion.div style={{ y, opacity }} className="relative z-10 max-w-6xl mx-auto px-6 text-center">
+        {/* Main Headline */}
         <motion.h1
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
-          className="text-5xl sm:text-6xl md:text-7xl lg:text-8xl font-extrabold text-white leading-[1.05] tracking-tight mb-6"
+          transition={{ duration: 0.6, delay: 0.1 }}
+          className="text-4xl sm:text-6xl md:text-7xl font-extrabold tracking-tight text-white max-w-5xl mx-auto leading-[1.08] mb-6 font-display"
         >
-          Ace Every
-          <br />
-          <span className="gradient-text">Interview</span> with AI
+          The high-precision AI interview coach that gets you <span className="accent-gradient">hired.</span>
         </motion.h1>
 
+        {/* Subtitle */}
         <motion.p
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.5 }}
-          className="text-lg md:text-xl text-dark-400 max-w-2xl mx-auto mb-10 leading-relaxed"
+          transition={{ duration: 0.6, delay: 0.2 }}
+          className="text-base sm:text-lg md:text-xl text-slate-400 max-w-2xl mx-auto mb-10 leading-relaxed"
         >
-          Practice with AI mock interviews, real-time proctoring, coding challenges,
-          and get instant personalized feedback — all in one platform.
+          Practice with realistic AI interviewers, an integrated multi-language code compiler,
+          conversational speech-to-text evaluation, and strict proctoring verification.
         </motion.p>
 
+        {/* Action Buttons */}
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.7 }}
-          className="flex flex-col sm:flex-row items-center justify-center gap-4"
+          transition={{ duration: 0.6, delay: 0.3 }}
+          className="flex flex-col sm:flex-row items-center justify-center gap-3.5 mb-16"
         >
           <Link
             to="/auth"
-            className="group px-8 py-4 text-base font-semibold text-white bg-gradient-to-r from-primary-600 to-purple-600 rounded-2xl hover:from-primary-500 hover:to-purple-500 transition-all duration-300 shadow-glow hover:shadow-glow-xl hover:scale-105 flex items-center gap-2 btn-glow ripple"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-xl shadow-subtle hover:shadow transition-all group"
           >
             Start Practicing Free
-            <FiArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
+            <FiArrowRight className="w-4 h-4 group-hover:translate-x-0.5 transition-transform" />
           </Link>
+          <a
+            href="#platform"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 text-sm font-semibold text-slate-300 hover:text-white bg-slate-900 hover:bg-slate-800 border border-slate-800 rounded-xl transition-all"
+          >
+            Explore Platform Architecture
+          </a>
         </motion.div>
 
+        {/* Interactive Workspace Preview Mockup */}
         <motion.div
-          initial={{ opacity: 0, y: 40 }}
+          initial={{ opacity: 0, y: 30 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1, delay: 1 }}
-          className="mt-16 relative max-w-4xl mx-auto"
+          transition={{ duration: 0.8, delay: 0.4 }}
+          className="relative max-w-5xl mx-auto rounded-2xl p-1.5 bg-gradient-to-b from-slate-700/40 via-slate-800/20 to-transparent border border-slate-800 shadow-2xl"
         >
-          <div className="absolute -inset-4 bg-gradient-to-r from-primary-600/20 via-purple-600/20 to-primary-600/20 rounded-3xl blur-2xl opacity-50" />
-          <div className="relative glass-card rounded-2xl p-6 overflow-hidden">
-            <div className="flex items-center gap-2 mb-4">
-              <div className="w-3 h-3 rounded-full bg-red-500" />
-              <div className="w-3 h-3 rounded-full bg-yellow-500" />
-              <div className="w-3 h-3 rounded-full bg-green-500" />
-              <span className="ml-3 text-xs text-dark-500 font-mono">HireReady — Mock Interview</span>
+          <div className="rounded-xl bg-[#090d16] border border-slate-800 overflow-hidden text-left">
+            {/* Window Topbar */}
+            <div className="bg-[#0b1120] border-b border-slate-800 px-4 py-3 flex items-center justify-between">
+              <div className="flex items-center gap-2">
+                <div className="w-3 h-3 rounded-full bg-slate-700" />
+                <div className="w-3 h-3 rounded-full bg-slate-700" />
+                <div className="w-3 h-3 rounded-full bg-slate-700" />
+                <span className="ml-3 text-xs text-slate-400 font-mono">
+                  HireReady Studio &bull; Software Engineer (Technical Round)
+                </span>
+              </div>
+              <div className="flex items-center gap-3">
+                <span className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded text-[11px] font-mono bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 live-indicator" />
+                  PROCTORED &bull; 1 CANDIDATE
+                </span>
+                <span className="text-xs font-mono text-slate-400 bg-slate-900 px-2 py-0.5 rounded border border-slate-800">
+                  24:18 REMAINING
+                </span>
+              </div>
             </div>
-            <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-              <div className="glass rounded-xl p-4 space-y-3">
-                <div className="flex items-center gap-2 text-xs text-primary-400 font-medium">
-                  <FiCpu className="w-3.5 h-3.5" />
-                  AI Interviewer
+
+            {/* Split Mockup Content */}
+            <div className="grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x divide-slate-800">
+              {/* Question & AI Prompter */}
+              <div className="lg:col-span-4 p-5 space-y-4 bg-[#080c14]">
+                <div className="flex items-center justify-between">
+                  <span className="px-2 py-0.5 text-[11px] font-mono font-semibold rounded bg-indigo-500/10 text-indigo-400 border border-indigo-500/20">
+                    QUESTION 1 OF 3
+                  </span>
+                  <span className="text-xs text-amber-400 font-medium">Medium Difficulty</span>
                 </div>
-                <div className="space-y-2">
-                  <div className="bg-dark-800/50 rounded-lg p-3 text-sm text-dark-200">
-                    "Tell me about a time you handled a conflict in a team project."
-                  </div>
-                  <div className="bg-primary-600/10 border border-primary-500/20 rounded-lg p-3 text-sm text-dark-200 ml-4">
-                    "I resolved a disagreement between two developers by facilitating..."
-                  </div>
-                </div>
-              </div>
-              <div className="glass rounded-xl p-4 space-y-3">
-                <div className="flex items-center gap-2 text-xs text-green-400 font-medium">
-                  <FiTerminal className="w-3.5 h-3.5" />
-                  Code Editor
-                </div>
-                <div className="bg-dark-950 rounded-lg p-3 font-mono text-xs">
-                  <span className="text-purple-400">def</span> <span className="text-blue-400">two_sum</span><span className="text-dark-400">(nums, target):</span>
-                  <br />
-                  <span className="text-dark-500">{"  "}lookup = {"{}"}</span>
-                  <br />
-                  <span className="text-purple-400">{"  "}for</span> <span className="text-dark-200">i, num</span> <span className="text-purple-400">in</span> <span className="text-dark-200">enumerate(nums):</span>
-                  <br />
-                  <span className="text-dark-500">{"    "}if</span> <span className="text-dark-200">target - num</span> <span className="text-purple-400">in</span> <span className="text-dark-200">lookup:</span>
-                  <br />
-                  <span className="text-dark-500">{"      "}return</span> <span className="text-dark-200">[lookup[target - num], i]</span>
-                  <br />
-                  <span className="text-dark-500">{"    "}lookup[num]</span> <span className="text-dark-200">= i</span>
+                <h4 className="text-sm font-semibold text-slate-100">
+                  Design an LRU Cache with O(1) Get and Put
+                </h4>
+                <p className="text-xs text-slate-400 leading-relaxed">
+                  Implement an LRU (Least Recently Used) cache mechanism supporting fast key lookups and constant-time eviction when maximum capacity is exceeded.
+                </p>
+                <div className="p-3 rounded-lg bg-slate-900/80 border border-slate-800 text-xs space-y-1.5">
+                  <p className="font-semibold text-slate-300">Constraints:</p>
+                  <p className="text-slate-400 font-mono text-[11px]">&bull; capacity &ge; 1</p>
+                  <p className="text-slate-400 font-mono text-[11px]">&bull; get(key) and put(key, val) run in O(1)</p>
                 </div>
               </div>
-              <div className="glass rounded-xl p-4 space-y-3">
-                <div className="flex items-center gap-2 text-xs text-yellow-400 font-medium">
-                  <FiBarChart2 className="w-3.5 h-3.5" />
-                  Live Analytics
+
+              {/* Live Code Area */}
+              <div className="lg:col-span-5 p-5 space-y-3 bg-[#070b14]">
+                <div className="flex items-center justify-between pb-2 border-b border-slate-800/80">
+                  <div className="flex items-center gap-2">
+                    <FiTerminal className="w-3.5 h-3.5 text-indigo-400" />
+                    <span className="text-xs font-mono text-slate-300">lru_cache.py</span>
+                  </div>
+                  <span className="text-[11px] font-mono text-emerald-400">Ready to execute</span>
                 </div>
-                <div className="space-y-3">
+                <pre className="text-xs font-mono leading-5 text-slate-300 overflow-x-auto">
+                  <span className="text-indigo-400">class</span> <span className="text-blue-300">Node</span>:
+                  <br />
+                  {"    "}<span className="text-indigo-400">def</span> <span className="text-blue-300">__init__</span>(self, key, val):
+                  <br />
+                  {"        "}self.key, self.val = key, val
+                  <br />
+                  {"        "}self.prev = self.next = None
+                  <br />
+                  <br />
+                  <span className="text-indigo-400">class</span> <span className="text-blue-300">LRUCache</span>:
+                  <br />
+                  {"    "}<span className="text-indigo-400">def</span> <span className="text-blue-300">__init__</span>(self, capacity: int):
+                  <br />
+                  {"        "}self.cap = capacity
+                  <br />
+                  {"        "}self.map = {"{}"}
+                  <br />
+                  {"        "}self.head, self.tail = Node(0, 0), Node(0, 0)
+                  <br />
+                  {"        "}self.head.next = self.tail
+                </pre>
+                <div className="pt-2 border-t border-slate-800/80 flex items-center justify-between text-[11px]">
+                  <span className="text-slate-500 font-mono">Test execution: 3/3 passed (18ms)</span>
+                  <span className="text-emerald-400 font-medium">Output: SUCCESS</span>
+                </div>
+              </div>
+
+              {/* Proctoring & AI Evaluation Telemetry */}
+              <div className="lg:col-span-3 p-5 space-y-4 bg-[#080c14]">
+                <div className="flex items-center gap-2 text-xs font-semibold text-slate-200">
+                  <FiShield className="w-3.5 h-3.5 text-indigo-400" />
+                  <span>Proctoring HUD</span>
+                </div>
+                {/* Viewfinder Preview */}
+                <div className="relative aspect-video rounded-lg bg-slate-900 border border-slate-800 flex items-center justify-center overflow-hidden">
+                  <div className="absolute inset-2 border border-emerald-500/40 rounded flex flex-col justify-between p-1">
+                    <span className="text-[9px] font-mono text-emerald-400">CONFIDENCE: 98%</span>
+                    <span className="text-[9px] font-mono text-emerald-400 self-end">FACE VERIFIED</span>
+                  </div>
+                  <FiMonitor className="w-6 h-6 text-slate-600" />
+                </div>
+                {/* Score meters */}
+                <div className="space-y-2.5">
                   <div>
-                    <div className="flex justify-between text-xs mb-1">
-                      <span className="text-dark-400">Confidence</span>
-                      <span className="text-green-400">87%</span>
+                    <div className="flex justify-between text-[11px] mb-1">
+                      <span className="text-slate-400">Algorithmic Efficiency</span>
+                      <span className="text-slate-200 font-mono">9.2/10</span>
                     </div>
-                    <div className="h-1.5 bg-dark-800 rounded-full overflow-hidden">
-                      <div className="h-full w-[87%] bg-gradient-to-r from-green-500 to-emerald-400 rounded-full" />
+                    <div className="h-1 bg-slate-800 rounded-full overflow-hidden">
+                      <div className="h-full bg-indigo-500 w-[92%] rounded-full" />
                     </div>
                   </div>
                   <div>
-                    <div className="flex justify-between text-xs mb-1">
-                      <span className="text-dark-400">Clarity</span>
-                      <span className="text-primary-400">92%</span>
+                    <div className="flex justify-between text-[11px] mb-1">
+                      <span className="text-slate-400">Code Modularity</span>
+                      <span className="text-slate-200 font-mono">8.8/10</span>
                     </div>
-                    <div className="h-1.5 bg-dark-800 rounded-full overflow-hidden">
-                      <div className="h-full w-[92%] bg-gradient-to-r from-primary-500 to-purple-400 rounded-full" />
-                    </div>
-                  </div>
-                  <div>
-                    <div className="flex justify-between text-xs mb-1">
-                      <span className="text-dark-400">Technical</span>
-                      <span className="text-blue-400">78%</span>
-                    </div>
-                    <div className="h-1.5 bg-dark-800 rounded-full overflow-hidden">
-                      <div className="h-full w-[78%] bg-gradient-to-r from-blue-500 to-cyan-400 rounded-full" />
+                    <div className="h-1 bg-slate-800 rounded-full overflow-hidden">
+                      <div className="h-full bg-indigo-500 w-[88%] rounded-full" />
                     </div>
                   </div>
                 </div>
@@ -367,374 +328,313 @@ function HeroSection() {
             </div>
           </div>
         </motion.div>
-      </motion.div>
+      </div>
     </section>
   );
 }
 
-const features = [
+const platformFeatures = [
   {
     icon: FiCpu,
-    title: 'AI Mock Interviews',
-    description: 'Practice with an AI interviewer that adapts to your role, level, and industry. Real-time voice and text interaction.',
-    color: 'from-primary-500 to-blue-500',
-    glow: 'group-hover:shadow-glow',
+    tag: 'Adaptive Engine',
+    title: 'Context-Aware AI Interviewers',
+    description: 'Generates rigorous, unscripted interview questions tailored to the exact role level, seniority, and round format.',
   },
   {
     icon: FiTerminal,
-    title: 'Live Code Editor',
-    description: 'Write and run code in Python, JavaScript, Java, C++, and more. Built-in syntax highlighting and instant execution.',
-    color: 'from-green-500 to-emerald-500',
-    glow: 'group-hover:shadow-glow-success',
+    tag: 'Sandbox Compiler',
+    title: '30+ Languages Instant Execution',
+    description: 'Code natively with real-time compilers for Python, JavaScript, TypeScript, Go, Rust, Java, C++, and auxiliary data file support.',
   },
   {
     icon: FiShield,
-    title: 'Smart Proctoring',
-    description: 'AI-powered face detection, tab-switch monitoring, and fullscreen enforcement ensure authentic practice sessions.',
-    color: 'from-red-500 to-orange-500',
-    glow: 'group-hover:shadow-glow-danger',
+    tag: 'Biometric Integrity',
+    title: 'Real-Time Proctoring & Compliance',
+    description: 'Monitors your test session with face detection, tracks tab-switching, and prevents fullscreen exit to ensure fair conditions.',
   },
   {
     icon: FiMic,
-    title: 'Voice Interviews',
-    description: 'Speak your answers naturally with real-time speech-to-text transcription. Practice verbal communication skills.',
-    color: 'from-purple-500 to-pink-500',
-    glow: 'group-hover:shadow-glow',
+    tag: 'Voice Intelligence',
+    title: 'Live Voice Recording & STAR Analysis',
+    description: 'Answer verbally. Your responses are transcribed and evaluated for structure and clarity.',
   },
   {
     icon: FiBarChart2,
-    title: 'Performance Analytics',
-    description: 'Track your confidence, clarity, and technical scores across sessions. Identify strengths and areas to improve.',
-    color: 'from-yellow-500 to-amber-500',
-    glow: 'group-hover:shadow-glow',
+    tag: 'Executive Rubrics',
+    title: 'Senior Staff-Level Feedback Reports',
+    description: 'Receive detailed feedback on your solutions, including improvement areas and performance scores.',
   },
   {
-    icon: FiFileText,
-    title: 'Instant AI Feedback',
-    description: 'Get detailed, personalized feedback after every interview with actionable tips to improve your performance.',
-    color: 'from-cyan-500 to-blue-500',
-    glow: 'group-hover:shadow-glow',
+    icon: FiMessageSquare,
+    tag: 'Coach Debrief',
+    title: 'Post-Interview Interactive Coach Chat',
+    description: 'Query your AI coach directly about feedback points, request refactored code patterns, or practice drill-downs.',
   },
 ];
+
+function PlatformSection() {
+  return (
+    <section id="platform" className="py-24 sm:py-32 border-t border-slate-800/80 bg-[#070b14]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="max-w-2xl mb-16">
+          <span className="text-xs font-mono uppercase tracking-wider text-indigo-400 font-semibold">
+            Architected for Excellence
+          </span>
+          <h2 className="text-3xl sm:text-4xl font-bold text-white mt-2 mb-4 font-display">
+            A comprehensive terminal for modern technical hiring.
+          </h2>
+          <p className="text-slate-400 text-base leading-relaxed">
+            Every feature is designed to mimic real interview conditions and evaluation standards from top engineering organizations.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          {platformFeatures.map((f, i) => (
+            <div
+              key={i}
+              className="surface-card surface-card-hover rounded-xl p-6 flex flex-col justify-between"
+            >
+              <div>
+                <div className="flex items-center justify-between mb-4">
+                  <div className="w-10 h-10 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
+                    <f.icon className="w-5 h-5" />
+                  </div>
+                  <span className="text-[11px] font-mono text-slate-500 uppercase tracking-wider">
+                    {f.tag}
+                  </span>
+                </div>
+                <h3 className="text-base font-semibold text-white mb-2">{f.title}</h3>
+                <p className="text-sm text-slate-400 leading-relaxed">{f.description}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+const roleTracks = [
+  {
+    title: 'Software Engineer',
+    rounds: ['DSA & Algorithms', 'System Architecture', 'Code Refactoring', 'Concurrency'],
+    focus: 'Data structures, time complexity optimization, API design, and clean abstraction.',
+  },
+  {
+    title: 'Data Analyst & Scientist',
+    rounds: ['SQL Optimization', 'EDA & Preprocessing', 'Statistical Modeling', 'ML Pipelines'],
+    focus: 'Multi-table query performance, data hygiene, feature engineering, and inference design.',
+  },
+  {
+    title: 'Product Manager',
+    rounds: ['Product Strategy', 'Metrics & Analytics', 'Behavioral (STAR)', 'GTM Strategy'],
+    focus: 'Framework-driven problem solving, prioritization, north-star metrics, and stakeholder alignment.',
+  },
+  {
+    title: 'DevOps & Cloud Architect',
+    rounds: ['CI/CD Pipelines', 'Infrastructure as Code', 'Cloud Observability', 'Security & Net'],
+    focus: 'Reliability engineering, zero-downtime deployment, infrastructure resilience, and audit compliance.',
+  },
+];
+
+function RoleTracksSection() {
+  const [activeTab, setActiveTab] = useState(0);
+
+  return (
+    <section id="roles" className="py-24 sm:py-32 border-t border-slate-800/80 bg-[#090d16]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="max-w-2xl mb-12">
+          <span className="text-xs font-mono uppercase tracking-wider text-indigo-400 font-semibold">
+            Targeted Specializations
+          </span>
+          <h2 className="text-3xl sm:text-4xl font-bold text-white mt-2 mb-4 font-display">
+            Calibrated question banks across core tech disciplines.
+          </h2>
+          <p className="text-slate-400 text-base leading-relaxed">
+            Our AI interviewer dynamically tailors rubric expectations, coding templates, and follow-up prompts to the distinct demands of each role.
+          </p>
+        </div>
+
+        {/* Role Selector Tabs */}
+        <div className="flex flex-wrap gap-2 mb-8 border-b border-slate-800 pb-4">
+          {roleTracks.map((track, i) => (
+            <button
+              key={i}
+              onClick={() => setActiveTab(i)}
+              className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                activeTab === i
+                  ? 'bg-indigo-600 text-white shadow-subtle'
+                  : 'bg-slate-900/60 text-slate-400 hover:text-white border border-slate-800'
+              }`}
+            >
+              {track.title}
+            </button>
+          ))}
+        </div>
+
+        {/* Selected Track Details */}
+        <div className="surface-card rounded-xl p-8 border border-slate-800">
+          <div className="grid md:grid-cols-2 gap-8 items-center">
+            <div>
+              <span className="text-xs font-mono uppercase text-indigo-400 font-semibold">
+                Track Overview
+              </span>
+              <h3 className="text-2xl font-bold text-white mt-1 mb-3">
+                {roleTracks[activeTab].title}
+              </h3>
+              <p className="text-slate-400 text-sm leading-relaxed mb-6">
+                {roleTracks[activeTab].focus}
+              </p>
+              <Link
+                to="/auth"
+                className="inline-flex items-center gap-2 text-sm font-semibold text-indigo-400 hover:text-indigo-300 transition-colors"
+              >
+                Launch practice session in this track
+                <FiArrowRight className="w-4 h-4" />
+              </Link>
+            </div>
+
+            <div>
+              <span className="text-xs font-mono uppercase text-slate-400 font-semibold mb-3 block">
+                Evaluated Competency Rounds
+              </span>
+              <div className="grid sm:grid-cols-2 gap-3">
+                {roleTracks[activeTab].rounds.map((round, rIndex) => (
+                  <div
+                    key={rIndex}
+                    className="p-3.5 rounded-lg bg-[#070b14] border border-slate-800 flex items-center gap-2.5"
+                  >
+                    <FiCheckCircle className="w-4 h-4 text-emerald-400 shrink-0" />
+                    <span className="text-xs font-medium text-slate-200">{round}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  );
+}
 
 const steps = [
   {
     step: '01',
-    title: 'Choose Your Path',
-    description: 'Select your target role, interview type, difficulty level, and question category.',
-    icon: FiTarget,
+    title: 'Configure Your Session Parameters',
+    description: 'Select your target job role, interview round format, specific domain category, and custom timer duration.',
   },
   {
     step: '02',
-    title: 'Verify & Enter',
-    description: 'Quick camera and microphone check to set up your proctored interview environment.',
-    icon: FiMonitor,
+    title: 'Biometric Pre-Flight Verification',
+    description: 'Verify your camera, acoustic microphone input, and single-candidate presence before entering the proctored room.',
   },
   {
     step: '03',
-    title: 'Practice & Code',
-    description: 'Answer AI-generated questions, write code, or speak your responses in real-time.',
-    icon: FiCode,
+    title: 'Live Practice & Execution',
+    description: 'Solve real algorithmic problems in the code compiler or articulate behavioral responses via live speech-to-text.',
   },
   {
     step: '04',
-    title: 'Get Feedback',
-    description: 'Receive comprehensive AI analysis with scores, strengths, and improvement areas.',
-    icon: FiAward,
+    title: 'Receive Evaluation Report',
+    description: 'Analyze comprehensive scoring rubrics, knowledge gap identification, ideal solutions, and debrief with your AI coach.',
   },
 ];
 
-const testimonials = [
-  {
-    name: 'Sarah Chen',
-    role: 'Software Engineer at Google',
-    content: 'HireReady helped me land my dream job at Google. The AI mock interviews were incredibly realistic, and the feedback was spot-on.',
-    rating: 5,
-    avatar: 'SC',
-  },
-  {
-    name: 'Marcus Johnson',
-    role: 'Product Manager at Meta',
-    content: 'The behavioral interview practice was a game-changer. I went from nervous to confident in just two weeks of daily practice.',
-    rating: 5,
-    avatar: 'MJ',
-  },
-  {
-    name: 'Priya Sharma',
-    role: 'Data Scientist at Amazon',
-    content: 'The coding challenges and system design rounds prepared me perfectly. The proctoring feature made practice sessions feel authentic.',
-    rating: 5,
-    avatar: 'PS',
-  },
-  {
-    name: 'Alex Rivera',
-    role: 'Frontend Developer at Netflix',
-    content: 'I practiced every day for a month and got offers from 3 top companies. The analytics helped me focus on my weak areas.',
-    rating: 5,
-    avatar: 'AR',
-  },
-];
+function WorkflowSection() {
+  return (
+    <section id="workflow" className="py-24 sm:py-32 border-t border-slate-800/80 bg-[#070b14]">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="text-center max-w-2xl mx-auto mb-16">
+          <span className="text-xs font-mono uppercase tracking-wider text-indigo-400 font-semibold">
+            Methodology
+          </span>
+          <h2 className="text-3xl sm:text-4xl font-bold text-white mt-2 mb-4 font-display">
+            From setup to offer in four systematic steps.
+          </h2>
+          <p className="text-slate-400 text-base leading-relaxed">
+            A frictionless, production-grade rehearsal environment designed to eliminate interview anxiety through structured repetition.
+          </p>
+        </div>
 
-const stats = [
-  { value: 50, suffix: 'K+', label: 'Active Users' },
-  { value: 200, suffix: 'K+', label: 'Interviews Completed' },
-  { value: 89, suffix: '%', label: 'Success Rate' },
-  { value: 4.9, suffix: '/5', label: 'User Rating' },
-];
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+          {steps.map((s, i) => (
+            <div
+              key={i}
+              className="surface-card rounded-xl p-6 border border-slate-800 flex flex-col justify-between"
+            >
+              <div>
+                <span className="text-3xl font-extrabold font-mono text-slate-700 block mb-4">
+                  {s.step}
+                </span>
+                <h3 className="text-base font-semibold text-white mb-2">{s.title}</h3>
+                <p className="text-sm text-slate-400 leading-relaxed">{s.description}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
 
 const faqs = [
   {
-    q: 'Is HireReady free to use?',
-    a: 'Yes! HireReady offers a generous free tier with access to AI mock interviews, coding practice, and basic feedback. Premium plans unlock advanced analytics and unlimited sessions.',
+    q: 'How does the AI mock interview simulate a real interview?',
+    a: 'HireReady uses advanced language models trained on standard industry rubrics. It assesses your responses for technical precision, time/space complexity, modularity, and structure. If your answer is incomplete, it asks adaptive follow-ups.',
   },
   {
-    q: 'How realistic are the AI interviews?',
-    a: 'Our AI interviewer uses advanced language models trained on thousands of real interview scenarios. It adapts to your responses, asks follow-up questions, and provides nuanced feedback just like a human interviewer.',
+    q: 'What happens during the biometric verification process?',
+    a: 'Before entering the interview room, our client-side vision model verifies that your camera is active and exactly one candidate face is centered in the frame. Your microphone is also checked with real-time decibel analysis.',
   },
   {
-    q: 'What programming languages are supported?',
-    a: 'We support Python, JavaScript, TypeScript, Java, C++, C#, Go, Rust, and more. Our code editor includes syntax highlighting, auto-completion, and instant execution.',
+    q: 'Can I upload datasets for Data Analyst or Data Science rounds?',
+    a: 'Yes. For roles and categories involving data analysis, the code editor includes an auxiliary file attachment drawer supporting CSV, JSON, and text datasets that are passed directly to the execution runtime.',
   },
   {
-    q: 'Can I practice behavioral interviews?',
-    a: 'Absolutely! HireReady covers technical, behavioral, HR, system design, and managerial interview rounds. Each type has tailored questions and evaluation criteria.',
+    q: 'What languages and compilers are supported?',
+    a: 'Over 30 programming languages are supported out of the box, including Python, JavaScript, TypeScript, Go, Rust, Java, C++, C, C#, Swift, Kotlin, PHP, Ruby, and Bash.',
   },
   {
-    q: 'How does the proctoring work?',
-    a: 'Our AI proctoring uses your webcam for face detection, monitors tab switching, and enforces fullscreen mode to ensure authentic practice sessions that mirror real interview conditions.',
+    q: 'What anti-cheating mechanisms are enforced during interviews?',
+    a: 'To mirror high-stakes assessment conditions, HireReady tracks continuous candidate visibility, detects multiple persons in camera view, enforces browser fullscreen mode, and flags tab switching with automated warnings.',
   },
   {
-    q: 'Do I need any special equipment?',
-    a: 'Just a computer with a webcam, microphone, and a modern web browser. No downloads or installations needed — everything runs in your browser.',
+    q: 'Is my camera or microphone recording sent to external servers?',
+    a: 'No. Biometric face detection is calculated entirely client-side using MediaPipe in your browser. Raw video is never stored or uploaded.',
   },
 ];
 
-function FeaturesSection() {
-  return (
-    <section id="features" className="relative py-32 overflow-hidden">
-      <div className="absolute inset-0 dot-pattern opacity-30" />
-      <div className="max-w-7xl mx-auto px-6 relative z-10">
-        <motion.div
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: '-100px' }}
-          variants={staggerContainer}
-          className="text-center mb-16"
-        >
-          <motion.div variants={fadeInUp} className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-card mb-6">
-            <FiStar className="w-4 h-4 text-primary-400" />
-            <span className="text-xs font-medium text-dark-300">Features</span>
-          </motion.div>
-          <motion.h2 variants={fadeInUp} className="text-4xl md:text-5xl font-bold text-white mb-4">
-            Everything you need to
-            <br />
-            <span className="gradient-text">crack your next interview</span>
-          </motion.h2>
-          <motion.p variants={fadeInUp} className="text-dark-400 text-lg max-w-2xl mx-auto">
-            From AI-powered mock interviews to real-time coding and instant feedback — we've got every aspect covered.
-          </motion.p>
-        </motion.div>
-
-        <motion.div
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: '-50px' }}
-          variants={staggerContainer}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6"
-        >
-          {features.map((f, i) => (
-            <motion.div
-              key={i}
-              variants={scaleIn}
-              className={`group glass-card rounded-2xl p-6 hover:border-primary-500/30 transition-all duration-500 cursor-default ${f.glow}`}
-            >
-              <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${f.color} flex items-center justify-center mb-4 group-hover:scale-110 transition-transform duration-300`}>
-                <f.icon className="w-6 h-6 text-white" />
-              </div>
-              <h3 className="text-lg font-semibold text-white mb-2">{f.title}</h3>
-              <p className="text-dark-400 text-sm leading-relaxed">{f.description}</p>
-            </motion.div>
-          ))}
-        </motion.div>
-      </div>
-    </section>
-  );
-}
-
-function HowItWorksSection() {
-  return (
-    <section id="how-it-works" className="relative py-32 overflow-hidden">
-      <div className="absolute inset-0 grid-pattern opacity-20" />
-      <div className="max-w-7xl mx-auto px-6 relative z-10">
-        <motion.div
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: '-100px' }}
-          variants={staggerContainer}
-          className="text-center mb-16"
-        >
-          <motion.div variants={fadeInUp} className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-card mb-6">
-            <FiZap className="w-4 h-4 text-primary-400" />
-            <span className="text-xs font-medium text-dark-300">How It Works</span>
-          </motion.div>
-          <motion.h2 variants={fadeInUp} className="text-4xl md:text-5xl font-bold text-white mb-4">
-            Start interviewing in
-            <br />
-            <span className="gradient-text">four simple steps</span>
-          </motion.h2>
-        </motion.div>
-
-        <motion.div
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: '-50px' }}
-          variants={staggerContainer}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8"
-        >
-          {steps.map((s, i) => (
-            <motion.div key={i} variants={fadeInUp} className="relative group">
-              {i < steps.length - 1 && (
-                <div className="hidden lg:block absolute top-12 left-full w-full h-px bg-gradient-to-r from-primary-500/50 to-transparent z-0" />
-              )}
-              <div className="relative glass-card rounded-2xl p-6 h-full hover:border-primary-500/30 transition-all duration-500 group-hover:shadow-glow">
-                <div className="text-5xl font-extrabold text-primary-600/20 mb-3 group-hover:text-primary-600/40 transition-colors">{s.step}</div>
-                <div className="w-10 h-10 rounded-xl bg-primary-600/20 flex items-center justify-center mb-4 group-hover:bg-primary-600/30 transition-colors">
-                  <s.icon className="w-5 h-5 text-primary-400" />
-                </div>
-                <h3 className="text-lg font-semibold text-white mb-2">{s.title}</h3>
-                <p className="text-dark-400 text-sm leading-relaxed">{s.description}</p>
-              </div>
-            </motion.div>
-          ))}
-        </motion.div>
-      </div>
-    </section>
-  );
-}
-
-function StatsSection() {
-  return (
-    <section className="relative py-24 overflow-hidden">
-      <div className="absolute inset-0 bg-gradient-to-r from-primary-900/30 via-purple-900/20 to-primary-900/30" />
-      <div className="max-w-7xl mx-auto px-6 relative z-10">
-        <motion.div
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true }}
-          variants={staggerContainer}
-          className="grid grid-cols-2 md:grid-cols-4 gap-8"
-        >
-          {stats.map((s, i) => (
-            <motion.div key={i} variants={fadeInUp} className="text-center">
-              <div className="text-4xl md:text-5xl font-extrabold text-white mb-2">
-                <AnimatedCounter target={s.value} suffix={s.suffix} />
-              </div>
-              <div className="text-dark-400 text-sm font-medium">{s.label}</div>
-            </motion.div>
-          ))}
-        </motion.div>
-      </div>
-    </section>
-  );
-}
-
-function TestimonialsSection() {
-  return (
-    <section id="testimonials" className="relative py-32 overflow-hidden">
-      <div className="max-w-7xl mx-auto px-6 relative z-10">
-        <motion.div
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: '-100px' }}
-          variants={staggerContainer}
-          className="text-center mb-16"
-        >
-          <motion.div variants={fadeInUp} className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-card mb-6">
-            <FiStar className="w-4 h-4 text-yellow-400" />
-            <span className="text-xs font-medium text-dark-300">Testimonials</span>
-          </motion.div>
-          <motion.h2 variants={fadeInUp} className="text-4xl md:text-5xl font-bold text-white mb-4">
-            Loved by <span className="gradient-text">thousands</span>
-          </motion.h2>
-          <motion.p variants={fadeInUp} className="text-dark-400 text-lg max-w-2xl mx-auto">
-            Join thousands of professionals who landed their dream jobs with HireReady.
-          </motion.p>
-        </motion.div>
-
-        <motion.div
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: '-50px' }}
-          variants={staggerContainer}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6"
-        >
-          {testimonials.map((t, i) => (
-            <motion.div
-              key={i}
-              variants={scaleIn}
-              className="glass-card rounded-2xl p-6 hover:border-primary-500/30 transition-all duration-500"
-            >
-              <div className="flex gap-1 mb-4">
-                {Array.from({ length: t.rating }).map((_, j) => (
-                  <FiStar key={j} className="w-4 h-4 text-yellow-400 fill-yellow-400" />
-                ))}
-              </div>
-              <p className="text-dark-200 text-sm leading-relaxed mb-6">"{t.content}"</p>
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-gradient-to-br from-primary-500 to-purple-600 flex items-center justify-center text-white text-xs font-bold">
-                  {t.avatar}
-                </div>
-                <div>
-                  <div className="text-sm font-semibold text-white">{t.name}</div>
-                  <div className="text-xs text-dark-500">{t.role}</div>
-                </div>
-              </div>
-            </motion.div>
-          ))}
-        </motion.div>
-      </div>
-    </section>
-  );
-}
-
 function FAQSection() {
-  const [openIndex, setOpenIndex] = useState<number | null>(null);
+  const [openIndex, setOpenIndex] = useState<number | null>(0);
 
   return (
-    <section id="faq" className="relative py-32 overflow-hidden">
-      <div className="max-w-3xl mx-auto px-6 relative z-10">
-        <motion.div
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true, margin: '-100px' }}
-          variants={staggerContainer}
-          className="text-center mb-16"
-        >
-          <motion.div variants={fadeInUp} className="inline-flex items-center gap-2 px-4 py-2 rounded-full glass-card mb-6">
-            <FiMessageSquare className="w-4 h-4 text-primary-400" />
-            <span className="text-xs font-medium text-dark-300">FAQ</span>
-          </motion.div>
-          <motion.h2 variants={fadeInUp} className="text-4xl md:text-5xl font-bold text-white mb-4">
-            Frequently asked <span className="gradient-text">questions</span>
-          </motion.h2>
-        </motion.div>
+    <section id="faq" className="py-24 sm:py-32 border-t border-slate-800/80 bg-[#090d16]">
+      <div className="max-w-3xl mx-auto px-4 sm:px-6">
+        <div className="text-center mb-16">
+          <span className="text-xs font-mono uppercase tracking-wider text-indigo-400 font-semibold">
+            Common Questions
+          </span>
+          <h2 className="text-3xl sm:text-4xl font-bold text-white mt-2 mb-4 font-display">
+            Frequently Asked Questions
+          </h2>
+          <p className="text-slate-400 text-base">
+            Everything you need to know about the platform, proctoring, and interview formats.
+          </p>
+        </div>
 
-        <motion.div
-          initial="hidden"
-          whileInView="visible"
-          viewport={{ once: true }}
-          variants={staggerContainer}
-          className="space-y-3"
-        >
+        <div className="space-y-3">
           {faqs.map((faq, i) => (
-            <motion.div key={i} variants={fadeInUp} className="glass-card rounded-xl overflow-hidden">
+            <div
+              key={i}
+              className="surface-card rounded-xl border border-slate-800 overflow-hidden"
+            >
               <button
                 onClick={() => setOpenIndex(openIndex === i ? null : i)}
-                className="w-full flex items-center justify-between p-5 text-left"
+                className="w-full flex items-center justify-between p-5 text-left text-sm font-semibold text-slate-100 hover:text-white transition-colors"
               >
-                <span className="text-sm font-medium text-white pr-4">{faq.q}</span>
+                <span>{faq.q}</span>
                 <FiChevronDown
-                  className={`w-5 h-5 text-dark-400 shrink-0 transition-transform duration-300 ${
+                  className={`w-4 h-4 text-slate-400 shrink-0 transition-transform duration-200 ${
                     openIndex === i ? 'rotate-180' : ''
                   }`}
                 />
@@ -745,17 +645,17 @@ function FAQSection() {
                     initial={{ height: 0, opacity: 0 }}
                     animate={{ height: 'auto', opacity: 1 }}
                     exit={{ height: 0, opacity: 0 }}
-                    transition={{ duration: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                    transition={{ duration: 0.2 }}
                   >
-                    <div className="px-5 pb-5 text-sm text-dark-400 leading-relaxed border-t border-dark-700/50 pt-4">
+                    <div className="px-5 pb-5 text-sm text-slate-400 leading-relaxed border-t border-slate-800/60 pt-3">
                       {faq.a}
                     </div>
                   </motion.div>
                 )}
               </AnimatePresence>
-            </motion.div>
+            </div>
           ))}
-        </motion.div>
+        </div>
       </div>
     </section>
   );
@@ -763,30 +663,21 @@ function FAQSection() {
 
 function CTASection() {
   return (
-    <section className="relative py-32 overflow-hidden">
-      <div className="absolute inset-0 bg-gradient-to-b from-transparent via-primary-900/20 to-transparent" />
-      <div className="max-w-4xl mx-auto px-6 relative z-10 text-center">
-        <motion.div
-          initial={{ opacity: 0, y: 40 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ duration: 0.8 }}
+    <section className="py-24 sm:py-28 border-t border-slate-800/80 bg-[#070b14] relative overflow-hidden">
+      <div className="max-w-4xl mx-auto px-4 sm:px-6 text-center relative z-10">
+        <h2 className="text-3xl sm:text-5xl font-bold text-white mb-5 font-display tracking-tight">
+          Ready to prepare for your next career milestone?
+        </h2>
+        <p className="text-base sm:text-lg text-slate-400 max-w-xl mx-auto mb-8 leading-relaxed">
+          Create an account in seconds and start your first mock interview right away.
+        </p>
+        <Link
+          to="/auth"
+          className="inline-flex items-center gap-2 px-8 py-4 text-base font-semibold text-white bg-indigo-600 hover:bg-indigo-500 rounded-xl shadow-subtle hover:shadow transition-all"
         >
-          <h2 className="text-4xl md:text-6xl font-bold text-white mb-6">
-            Ready to <span className="gradient-text">ace your interview?</span>
-          </h2>
-          <p className="text-lg text-dark-400 mb-10 max-w-2xl mx-auto">
-            Join thousands of professionals who transformed their interview skills with HireReady.
-            Start practicing today — it's free.
-          </p>
-          <Link
-            to="/auth"
-            className="inline-flex items-center gap-2 px-10 py-4 text-lg font-semibold text-white bg-gradient-to-r from-primary-600 to-purple-600 rounded-2xl hover:from-primary-500 hover:to-purple-500 transition-all duration-300 shadow-glow hover:shadow-glow-xl hover:scale-105 btn-glow ripple"
-          >
-            Get Started for Free
-            <FiArrowRight className="w-5 h-5" />
-          </Link>
-        </motion.div>
+          Get Started with HireReady
+          <FiArrowRight className="w-4 h-4" />
+        </Link>
       </div>
     </section>
   );
@@ -794,56 +685,62 @@ function CTASection() {
 
 function Footer() {
   return (
-    <footer className="relative border-t border-dark-700/50 py-12">
-      <div className="max-w-7xl mx-auto px-6">
-        <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-8">
-          <div className="md:col-span-1">
-            <Link to="/" className="flex items-center gap-2.5 mb-4">
-              <div className="relative w-8 h-8 rounded-lg bg-gradient-to-br from-primary-500 via-purple-500 to-primary-600 flex items-center justify-center overflow-hidden">
-                <div className="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent" />
-                <svg viewBox="0 0 40 40" fill="none" className="w-5 h-5 relative z-10">
-                  <rect x="8" y="10" width="4" height="20" rx="2" fill="white"/>
-                  <rect x="28" y="10" width="4" height="20" rx="2" fill="white"/>
-                  <rect x="8" y="18" width="24" height="4" rx="2" fill="white"/>
-                  <circle cx="34" cy="8" r="3" fill="#fbbf24" opacity="0.9"/>
-                  <circle cx="6" cy="32" r="2" fill="#34d399" opacity="0.8"/>
-                </svg>
-              </div>
-              <span className="text-lg font-bold text-white">
-                Hire<span className="gradient-text">Ready</span>
-              </span>
-            </Link>
-            <p className="text-sm text-dark-500 leading-relaxed">
-              AI-powered interview preparation platform. Practice smarter, not harder.
+    <footer className="border-t border-slate-800/80 bg-[#060910] py-12 text-slate-400 text-xs">
+      <div className="max-w-7xl mx-auto px-4 sm:px-6">
+        <div className="grid grid-cols-1 md:grid-cols-4 gap-8 mb-10">
+          <div className="md:col-span-1 space-y-3">
+            <BrandLogo size="sm" />
+            <p className="text-slate-500 leading-relaxed">
+              AI interview practice platform with proctoring and multi-language compiler support.
             </p>
-          </div>
-          {[
-            { title: 'Product', links: ['Features', 'Pricing', 'Changelog', 'Docs'] },
-            { title: 'Company', links: ['About', 'Blog', 'Careers', 'Contact'] },
-            { title: 'Legal', links: ['Privacy', 'Terms', 'Security'] },
-          ].map((col) => (
-            <div key={col.title}>
-              <h4 className="text-sm font-semibold text-white mb-4">{col.title}</h4>
-              <ul className="space-y-2">
-                {col.links.map((link) => (
-                  <li key={link}>
-                    <a href="#" className="text-sm text-dark-500 hover:text-dark-200 transition-colors duration-300">
-                      {link}
-                    </a>
-                  </li>
-                ))}
-              </ul>
+            <div className="flex items-center gap-2 text-emerald-400 font-mono text-[11px]">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 live-indicator" />
+              All Systems Operational
             </div>
-          ))}
+          </div>
+
+          <div>
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-200 mb-3 font-mono">
+              Role Tracks
+            </h4>
+            <ul className="space-y-2">
+              <li>Software Engineer</li>
+              <li>Frontend & Backend Developer</li>
+              <li>Data Scientist & Analyst</li>
+              <li>DevOps & Cloud Architect</li>
+            </ul>
+          </div>
+
+          <div>
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-200 mb-3 font-mono">
+              Features
+            </h4>
+            <ul className="space-y-2">
+              <li>Live Code Sandbox</li>
+              <li>Speech-to-Text Transcription</li>
+              <li>Biometric Anti-Cheat</li>
+              <li>Performance Analytics</li>
+            </ul>
+          </div>
+
+          <div>
+            <h4 className="text-xs font-semibold uppercase tracking-wider text-slate-200 mb-3 font-mono">
+              Legal & Privacy
+            </h4>
+            <ul className="space-y-2">
+              <li>Privacy Architecture (Zero Video Upload)</li>
+              <li>Terms of Assessment</li>
+              <li>Security Disclosures</li>
+            </ul>
+          </div>
         </div>
-        <div className="border-t border-dark-700/50 pt-8 flex flex-col md:flex-row items-center justify-between gap-4">
-          <p className="text-xs text-dark-600">&copy; {new Date().getFullYear()} HireReady. All rights reserved.</p>
+
+        <div className="pt-6 border-t border-slate-800/60 flex flex-col sm:flex-row items-center justify-between gap-3 text-slate-500">
+          <p>&copy; {new Date().getFullYear()} HireReady. All rights reserved.</p>
           <div className="flex items-center gap-4">
-            {['GitHub', 'Twitter', 'LinkedIn'].map((social) => (
-              <a key={social} href="#" className="text-xs text-dark-600 hover:text-dark-300 transition-colors duration-300">
-                {social}
-              </a>
-            ))}
+            <span>Client-side vision powered by MediaPipe</span>
+            <span>&bull;</span>
+            <span>Compiler powered by Piston</span>
           </div>
         </div>
       </div>
@@ -853,13 +750,12 @@ function Footer() {
 
 export default function LandingPage() {
   return (
-    <div className="min-h-screen bg-dark-950 overflow-hidden">
+    <div className="min-h-screen bg-[#070b14] text-slate-100">
       <Navbar />
       <HeroSection />
-      <FeaturesSection />
-      <HowItWorksSection />
-      <StatsSection />
-      <TestimonialsSection />
+      <PlatformSection />
+      <RoleTracksSection />
+      <WorkflowSection />
       <FAQSection />
       <CTASection />
       <Footer />

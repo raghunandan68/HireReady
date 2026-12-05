@@ -5,10 +5,12 @@
 
 # Dependencies
 node_modules/
+package-lock.json
 
 # Build output
 frontend/dist/
 *.tsbuildinfo
+frontend/tsconfig.tsbuildinfo
 
 # Python
 __pycache__/
@@ -38,3 +40,11 @@ npm-debug.log*
 # Testing
 .coverage
 htmlcov/
+
+# Temporary test files
+*.test.py
+test_*.py
+queries/*.sql
+
+# E2B/Sandbox data
+e2b_*.key

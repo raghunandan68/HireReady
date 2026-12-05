@@ -7,18 +7,22 @@ import { useInterview, InterviewConfig } from '../context/InterviewContext';
 import toast from 'react-hot-toast';
 import {
   FiLogOut, FiPlay, FiClock, FiTarget, FiCode, FiBriefcase,
-  FiChevronDown, FiChevronUp, FiUser, FiCpu, FiBarChart2, FiAlertTriangle, FiX
+  FiChevronDown, FiChevronUp, FiUser, FiBarChart2, FiAlertTriangle,
+  FiCheckCircle, FiShield, FiMic, FiSearch, FiSliders
 } from 'react-icons/fi';
+import BrandLogo from '../components/BrandLogo';
 
 const ROLES = [
   'Software Engineer', 'Data Analyst', 'Product Manager', 'Data Scientist',
   'Frontend Developer', 'Backend Developer', 'Full Stack Developer', 'DevOps Engineer',
   'ML Engineer', 'Cloud Architect', 'Mobile Developer', 'QA Engineer',
 ];
+
 const ROUNDS = [
   'Technical Round', 'HR Round', 'Behavioral Round', 'Managerial Round',
   'System Design Round', 'Coding Challenge Round', 'Case Study Round', 'Peer Review Round',
 ];
+
 const CATEGORIES = [
   'DSA', 'Logic & Math', 'Project-based Scenario', 'System Design',
   'Database & SQL', 'API Design', 'Code Review & Refactoring', 'Debugging & Optimization',
@@ -42,7 +46,9 @@ const CATEGORIES = [
   'Test Strategy', 'Automation Testing', 'Performance Testing', 'Bug Reporting',
   'Mobile UI/UX', 'App Architecture', 'Platform-specific Development',
 ];
+
 const DIFFICULTIES = ['Easy', 'Medium', 'Hard'];
+
 const TIMER_OPTIONS: { label: string; value: number | null }[] = [
   { label: '2 Minutes', value: 120 },
   { label: '3 Minutes', value: 180 },
@@ -210,10 +216,12 @@ export default function DashboardPage() {
   const { user, logout } = useAuth();
   const { setConfig, resetInterview } = useInterview();
   const navigate = useNavigate();
+
   const [history, setHistory] = useState<InterviewHistory[]>([]);
   const [loadingHistory, setLoadingHistory] = useState(false);
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
 
   const [role, setRole] = useState(ROLES[0]);
   const [roundType, setRoundType] = useState(ROUNDS[0]);
@@ -221,9 +229,10 @@ export default function DashboardPage() {
   const [difficulty, setDifficulty] = useState('Medium');
   const [timerLabel, setTimerLabel] = useState('10 Minutes');
 
-  const availableCategories = ROLE_ROUND_CATEGORIES[role]?.[roundType]
-    || ROUND_CATEGORIES[roundType]
-    || CATEGORIES;
+  const availableCategories =
+    ROLE_ROUND_CATEGORIES[role]?.[roundType] ||
+    ROUND_CATEGORIES[roundType] ||
+    CATEGORIES;
 
   useEffect(() => {
     if (!availableCategories.includes(category)) {
@@ -251,160 +260,233 @@ export default function DashboardPage() {
   }, [user]);
 
   const handleStart = () => {
-    const timerValue = TIMER_OPTIONS.find(t => t.label === timerLabel)?.value ?? null;
-    const config: InterviewConfig = { role, roundType, difficulty, category, timerSeconds: timerValue };
+    const timerValue = TIMER_OPTIONS.find((t) => t.label === timerLabel)?.value ?? null;
+    const config: InterviewConfig = {
+      role,
+      roundType,
+      difficulty,
+      category,
+      timerSeconds: timerValue,
+    };
     resetInterview();
     setConfig(config);
     navigate('/verification');
   };
 
+  const isTechnicalRound = roundType.includes('Technical') || roundType.includes('Coding');
+
+  const filteredHistory = history.filter((item) => {
+    if (!searchQuery) return true;
+    const q = searchQuery.toLowerCase();
+    return (
+      item.role.toLowerCase().includes(q) ||
+      item.round_type.toLowerCase().includes(q) ||
+      item.question.toLowerCase().includes(q)
+    );
+  });
+
   return (
-    <div className="min-h-screen">
-      {/* Header */}
-      <header className="glass border-b border-dark-700/50 sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+    <div className="min-h-screen bg-[#070b14] text-slate-100">
+      {/* Top Navigation */}
+      <header className="nav-blur sticky top-0 z-30">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="relative w-10 h-10 rounded-xl bg-gradient-to-br from-primary-500 via-purple-500 to-primary-600 flex items-center justify-center overflow-hidden">
-              <div className="absolute inset-0 bg-gradient-to-br from-white/20 to-transparent" />
-              <svg viewBox="0 0 40 40" fill="none" className="w-6 h-6 relative z-10">
-                <rect x="8" y="10" width="4" height="20" rx="2" fill="white"/>
-                <rect x="28" y="10" width="4" height="20" rx="2" fill="white"/>
-                <rect x="8" y="18" width="24" height="4" rx="2" fill="white"/>
-                <circle cx="34" cy="8" r="3" fill="#fbbf24" opacity="0.9"/>
-                <circle cx="6" cy="32" r="2" fill="#34d399" opacity="0.8"/>
-              </svg>
-            </div>
-            <h1 className="text-xl font-bold gradient-text hidden sm:block">HireReady</h1>
+            <BrandLogo size="md" />
+            <span className="hidden sm:inline-block px-2 py-0.5 rounded text-[11px] font-mono text-slate-400 bg-slate-900 border border-slate-800">
+              CANDIDATE STUDIO
+            </span>
           </div>
-          <div className="flex items-center gap-4">
-            <div className="flex items-center gap-2 text-dark-300">
-              <div className="w-8 h-8 rounded-full bg-primary-600/20 flex items-center justify-center">
-                <FiUser className="w-4 h-4 text-primary-400" />
+
+          <div className="flex items-center gap-3">
+            {/* User Info */}
+            <div className="flex items-center gap-2.5 px-3 py-1.5 rounded-lg bg-slate-900/80 border border-slate-800">
+              <div className="w-6 h-6 rounded-full bg-indigo-600/30 border border-indigo-500/40 flex items-center justify-center text-xs font-semibold text-indigo-300">
+                {user?.full_name?.charAt(0) || 'U'}
               </div>
-              <span className="text-sm font-medium hidden sm:block">{user?.full_name}</span>
+              <span className="text-xs font-medium text-slate-200 hidden sm:block">
+                {user?.full_name}
+              </span>
             </div>
-              <button
-                onClick={() => navigate('/analytics')}
-                className="p-2 rounded-lg hover:bg-dark-800 text-dark-400 hover:text-white transition-colors"
-                title="Analytics"
-              >
-                <FiBarChart2 className="w-5 h-5" />
-              </button>
+
+            {/* Analytics Shortcut */}
+            <button
+              onClick={() => navigate('/analytics')}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-xs font-medium text-slate-300 hover:text-white transition-colors"
+              title="View Analytics"
+            >
+              <FiBarChart2 className="w-4 h-4 text-indigo-400" />
+              <span className="hidden sm:inline">Analytics</span>
+            </button>
+
+            {/* Logout Trigger */}
             <button
               onClick={() => setShowLogoutConfirm(true)}
-              className="p-2 rounded-lg hover:bg-dark-800 text-dark-400 hover:text-white transition-colors"
-              title="Logout"
+              className="p-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-rose-400 transition-colors"
+              title="Sign Out"
             >
-              <FiLogOut className="w-5 h-5" />
+              <FiLogOut className="w-4 h-4" />
             </button>
           </div>
         </div>
       </header>
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
-          {/* Welcome */}
-          <div className="mb-8">
-            <h2 className="text-2xl sm:text-3xl font-bold text-white mb-2">
-              Welcome back, <span className="gradient-text">{user?.full_name || 'User'}</span>
-            </h2>
-            <p className="text-dark-400">
-              Set up your next practice session
-            </p>
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
+          {/* Header Summary */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-8">
+            <div>
+              <h1 className="text-2xl sm:text-3xl font-bold text-white font-display">
+                Welcome back, {user?.full_name?.split(' ')[0] || 'Candidate'}
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-400 mt-1">
+                Configure your mock session constraints or review past interview summaries.
+              </p>
+            </div>
+
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-xs font-mono bg-slate-900 border border-slate-800 text-slate-300">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 live-indicator" />
+                TOTAL SESSIONS: <strong className="text-white">{history.length}</strong>
+              </span>
+            </div>
           </div>
 
-          <div className="grid lg:grid-cols-3 gap-8">
-            {/* Config Panel */}
-            <div className="lg:col-span-2">
-              <div className="glass rounded-2xl p-6 sm:p-8">
-                <h3 className="text-lg font-semibold text-white mb-6 flex items-center gap-2">
-                  <FiPlay className="w-5 h-5 text-primary-400" />
-                  Start New Interview
-                </h3>
-                <div className="grid sm:grid-cols-2 gap-6">
-                  {/* Role */}
+          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
+            {/* Left: Session Configuration Studio */}
+            <div className="lg:col-span-8 space-y-6">
+              <div className="surface-card rounded-2xl p-6 sm:p-8 border border-slate-800 shadow-elevated">
+                <div className="flex items-center justify-between pb-5 border-b border-slate-800/80 mb-6">
+                  <div className="flex items-center gap-2.5">
+                    <div className="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
+                      <FiSliders className="w-4 h-4" />
+                    </div>
+                    <div>
+                      <h2 className="text-base font-semibold text-white">Interview Configuration</h2>
+                      <p className="text-xs text-slate-400">Configure parameters for your practice session</p>
+                    </div>
+                  </div>
+
+                  <span className="text-[11px] font-mono text-slate-500 uppercase tracking-wider">
+                    STEP 1 OF 2
+                  </span>
+                </div>
+
+                <div className="grid sm:grid-cols-2 gap-5">
+                  {/* Job Role */}
                   <div>
-                    <label className="block text-sm font-medium text-dark-300 mb-2 flex items-center gap-2">
-                      <FiBriefcase className="w-4 h-4" /> Job Role
+                    <label className="block text-xs font-medium text-slate-300 mb-1.5 flex items-center gap-1.5">
+                      <FiBriefcase className="w-3.5 h-3.5 text-indigo-400" />
+                      Job Role Track
                     </label>
                     <div className="relative">
                       <select
                         value={role}
                         onChange={(e) => setRole(e.target.value)}
-                        className="w-full appearance-none px-4 py-3 bg-dark-900/50 border border-dark-700 rounded-xl text-white focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-all pr-10"
+                        className="w-full appearance-none px-3.5 py-2.5 bg-[#070b14] border border-slate-700/80 rounded-lg text-white text-xs sm:text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors pr-9"
                       >
-                        {ROLES.map((r) => <option key={r} value={r}>{r}</option>)}
+                        {ROLES.map((r) => (
+                          <option key={r} value={r}>
+                            {r}
+                          </option>
+                        ))}
                       </select>
-                      <FiChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-dark-400 pointer-events-none" />
+                      <FiChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
                     </div>
                   </div>
 
-                  {/* Round Type */}
+                  {/* Interview Round */}
                   <div>
-                    <label className="block text-sm font-medium text-dark-300 mb-2 flex items-center gap-2">
-                      <FiTarget className="w-4 h-4" /> Interview Round
+                    <label className="block text-xs font-medium text-slate-300 mb-1.5 flex items-center gap-1.5">
+                      <FiTarget className="w-3.5 h-3.5 text-indigo-400" />
+                      Interview Format
                     </label>
                     <div className="relative">
                       <select
                         value={roundType}
                         onChange={(e) => setRoundType(e.target.value)}
-                        className="w-full appearance-none px-4 py-3 bg-dark-900/50 border border-dark-700 rounded-xl text-white focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-all pr-10"
+                        className="w-full appearance-none px-3.5 py-2.5 bg-[#070b14] border border-slate-700/80 rounded-lg text-white text-xs sm:text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors pr-9"
                       >
-                        {ROUNDS.map((r) => <option key={r} value={r}>{r}</option>)}
+                        {ROUNDS.map((r) => (
+                          <option key={r} value={r}>
+                            {r}
+                          </option>
+                        ))}
                       </select>
-                      <FiChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-dark-400 pointer-events-none" />
+                      <FiChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
                     </div>
                   </div>
 
-                  {/* Timer */}
+                  {/* Question Focus Category */}
                   <div>
-                    <label className="block text-sm font-medium text-dark-300 mb-2 flex items-center gap-2">
-                      <FiClock className="w-4 h-4" /> Timer
-                    </label>
-                    <div className="relative">
-                      <select
-                        value={timerLabel}
-                        onChange={(e) => setTimerLabel(e.target.value)}
-                        className="w-full appearance-none px-4 py-3 bg-dark-900/50 border border-dark-700 rounded-xl text-white focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-all pr-10"
-                      >
-                        {TIMER_OPTIONS.map((t) => <option key={t.label} value={t.label}>{t.label}</option>)}
-                      </select>
-                      <FiChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-dark-400 pointer-events-none" />
-                    </div>
-                  </div>
-
-                  {/* Category */}
-                  <div>
-                    <label className="block text-sm font-medium text-dark-300 mb-2 flex items-center gap-2">
-                      <FiCode className="w-4 h-4" /> Question Category
+                    <label className="block text-xs font-medium text-slate-300 mb-1.5 flex items-center gap-1.5">
+                      <FiCode className="w-3.5 h-3.5 text-indigo-400" />
+                      Domain Focus Category
                     </label>
                     <div className="relative">
                       <select
                         value={category}
                         onChange={(e) => setCategory(e.target.value)}
-                        className="w-full appearance-none px-4 py-3 bg-dark-900/50 border border-dark-700 rounded-xl text-white focus:border-primary-500 focus:ring-1 focus:ring-primary-500 transition-all pr-10"
+                        className="w-full appearance-none px-3.5 py-2.5 bg-[#070b14] border border-slate-700/80 rounded-lg text-white text-xs sm:text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors pr-9"
                       >
-                        {availableCategories.map((c) => <option key={c} value={c}>{c}</option>)}
+                        {availableCategories.map((c) => (
+                          <option key={c} value={c}>
+                            {c}
+                          </option>
+                        ))}
                       </select>
-                      <FiChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-dark-400 pointer-events-none" />
+                      <FiChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
+                    </div>
+                  </div>
+
+                  {/* Session Duration */}
+                  <div>
+                    <label className="block text-xs font-medium text-slate-300 mb-1.5 flex items-center gap-1.5">
+                      <FiClock className="w-3.5 h-3.5 text-indigo-400" />
+                      Session Time Limit
+                    </label>
+                    <div className="relative">
+                      <select
+                        value={timerLabel}
+                        onChange={(e) => setTimerLabel(e.target.value)}
+                        className="w-full appearance-none px-3.5 py-2.5 bg-[#070b14] border border-slate-700/80 rounded-lg text-white text-xs sm:text-sm focus:border-indigo-500 focus:ring-1 focus:ring-indigo-500 transition-colors pr-9"
+                      >
+                        {TIMER_OPTIONS.map((t) => (
+                          <option key={t.label} value={t.label}>
+                            {t.label}
+                          </option>
+                        ))}
+                      </select>
+                      <FiChevronDown className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500 pointer-events-none" />
                     </div>
                   </div>
                 </div>
 
-                {/* Difficulty */}
-                <div className="mt-6">
-                  <label className="block text-sm font-medium text-dark-300 mb-3">Difficulty Level</label>
-                  <div className="flex gap-3">
+                {/* Difficulty Selector Chips */}
+                <div className="mt-6 pt-5 border-t border-slate-800/80">
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-xs font-medium text-slate-300">
+                      Difficulty Level
+                    </span>
+                    <span className="text-[11px] text-slate-500">
+                      {difficulty === 'Easy' && 'Entry & Foundational concepts'}
+                      {difficulty === 'Medium' && 'Standard industry benchmark'}
+                      {difficulty === 'Hard' && 'Staff & Principal level complexity'}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-3 gap-3">
                     {DIFFICULTIES.map((d) => (
                       <button
                         key={d}
+                        type="button"
                         onClick={() => setDifficulty(d)}
-                        className={`flex-1 py-2.5 rounded-xl text-sm font-medium transition-all duration-300 ${
+                        className={`py-2 px-3 rounded-lg text-xs font-semibold transition-all border ${
                           difficulty === d
-                            ? d === 'Easy' ? 'bg-green-500/20 text-green-400 border border-green-500/30'
-                              : d === 'Medium' ? 'bg-yellow-500/20 text-yellow-400 border border-yellow-500/30'
-                              : 'bg-red-500/20 text-red-400 border border-red-500/30'
-                            : 'bg-dark-800/50 text-dark-400 border border-dark-700 hover:border-dark-600'
+                            ? d === 'Easy'
+                              ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/40 shadow-subtle'
+                              : d === 'Medium'
+                              ? 'bg-amber-500/15 text-amber-400 border-amber-500/40 shadow-subtle'
+                              : 'bg-rose-500/15 text-rose-400 border-rose-500/40 shadow-subtle'
+                            : 'bg-[#070b14] text-slate-400 border-slate-800 hover:border-slate-700 hover:text-white'
                         }`}
                       >
                         {d}
@@ -413,132 +495,216 @@ export default function DashboardPage() {
                   </div>
                 </div>
 
-                {/* Start Button */}
-                <motion.button
-                  whileHover={{ scale: 1.02 }}
-                  whileTap={{ scale: 0.98 }}
+                {/* Launch Button */}
+                <button
+                  type="button"
                   onClick={handleStart}
-                  className="w-full mt-8 py-4 bg-gradient-to-r from-primary-600 to-purple-600 hover:from-primary-500 hover:to-purple-500 text-white font-semibold rounded-xl shadow-lg hover:shadow-xl transition-all duration-300 flex items-center justify-center gap-2 text-lg"
+                  className="w-full mt-7 py-3.5 bg-indigo-600 hover:bg-indigo-500 text-white font-semibold rounded-xl shadow-subtle hover:shadow transition-all flex items-center justify-center gap-2 text-sm group"
                 >
-                  <FiPlay className="w-5 h-5" />
-                  Start Interview
-                </motion.button>
+                  <FiPlay className="w-4 h-4 fill-white" />
+                  <span>Proceed to Hardware Verification</span>
+                </button>
               </div>
             </div>
 
-            {/* Stats Sidebar */}
-            <div className="space-y-6">
-              {/* Quick Stats */}
-              <div className="glass rounded-2xl p-6">
-                <h3 className="text-sm font-semibold text-dark-300 uppercase tracking-wider mb-4 flex items-center gap-2">
-                  <FiBarChart2 className="w-4 h-4" /> Quick Stats
+            {/* Right: Environment & Guidelines Panel */}
+            <div className="lg:col-span-4 space-y-6">
+              {/* Readiness Panel */}
+              <div className="surface-card rounded-2xl p-6 border border-slate-800 shadow-elevated">
+                <h3 className="text-xs font-mono uppercase tracking-wider text-slate-300 font-semibold mb-4 flex items-center gap-2">
+                  <FiShield className="w-4 h-4 text-indigo-400" />
+                  Active Session Profile
                 </h3>
-                <div className="space-y-4">
-                  <div className="flex items-center justify-between">
-                    <span className="text-dark-400 text-sm">Total Interviews</span>
-                    <span className="text-white font-semibold">{history.length}</span>
+
+                <div className="space-y-3.5 text-xs text-slate-300">
+                  <div className="flex items-center justify-between pb-2.5 border-b border-slate-800/80">
+                    <span className="text-slate-500">Evaluation Engine:</span>
+                    <span className="font-mono text-slate-200">
+                      {isTechnicalRound ? 'Code Compiler (30+ Lang)' : 'STAR Speech-to-Text'}
+                    </span>
                   </div>
+
+                  <div className="flex items-center justify-between pb-2.5 border-b border-slate-800/80">
+                    <span className="text-slate-500">Biometric Proctoring:</span>
+                    <span className="font-mono text-emerald-400">MediaPipe Vision</span>
+                  </div>
+
+                  <div className="flex items-center justify-between pb-2.5 border-b border-slate-800/80">
+                    <span className="text-slate-500">Anti-Cheat Enforcement:</span>
+                    <span className="font-mono text-slate-200">Fullscreen & Focus</span>
+                  </div>
+
                   <div className="flex items-center justify-between">
-                    <span className="text-dark-400 text-sm">This Session</span>
-                    <span className="text-primary-400 font-semibold">Active</span>
+                    <span className="text-slate-500">Post-Session Debrief:</span>
+                    <span className="font-mono text-slate-200">AI Coach Interactive</span>
                   </div>
                 </div>
               </div>
 
-              {/* Tips */}
-              <div className="glass rounded-2xl p-6">
-                <h3 className="text-sm font-semibold text-dark-300 uppercase tracking-wider mb-4">Pro Tips</h3>
-                <div className="space-y-3">
-                  {[
-                    'Ensure good lighting for face detection',
-                    'Keep your camera at eye level',
-                    'Speak clearly for voice transcription',
-                    'Practice under timed conditions',
-                  ].map((tip, i) => (
-                    <div key={i} className="flex items-start gap-2 text-sm text-dark-400">
-                      <span className="text-primary-400 mt-0.5">•</span>
-                      {tip}
-                    </div>
-                  ))}
-                </div>
+              {/* Tips for High Scoring */}
+              <div className="surface-card rounded-2xl p-6 border border-slate-800">
+                <h3 className="text-xs font-mono uppercase tracking-wider text-slate-300 font-semibold mb-3">
+                  Rubric Recommendations
+                </h3>
+                <ul className="space-y-2.5 text-xs text-slate-400 leading-relaxed">
+                  <li className="flex items-start gap-2">
+                    <span className="text-indigo-400 font-bold">&bull;</span>
+                    <span>State your approach and space/time complexity before typing code.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-indigo-400 font-bold">&bull;</span>
+                    <span>For behavioral questions, structure responses using Situation, Task, Action, Result.</span>
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <span className="text-indigo-400 font-bold">&bull;</span>
+                    <span>Keep your camera visible to avoid monitoring alerts.</span>
+                  </li>
+                </ul>
               </div>
             </div>
           </div>
 
-          {/* History */}
-          <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3 }}
-              className="mt-8"
-            >
-              <div className="glass rounded-2xl p-6 sm:p-8">
-                <h3 className="text-lg font-semibold text-white mb-6 flex items-center gap-2">
-                  <FiBarChart2 className="w-5 h-5 text-primary-400" />
-                  Past Interviews
-                </h3>
-                {loadingHistory ? (
-                  <div className="space-y-3">
-                    {[1, 2, 3].map((i) => (
-                      <div key={i} className="h-16 rounded-xl shimmer" />
-                    ))}
-                  </div>
-                ) : history.length === 0 ? (
-                  <div className="text-center py-12 text-dark-500">
-                    <FiBarChart2 className="w-12 h-12 mx-auto mb-3 opacity-30" />
-                    <p>No interviews yet. Start your first one above!</p>
-                  </div>
-                ) : (
-                  <div className="space-y-3">
-                    {history.map((entry) => (
-                      <div key={entry.id} className="bg-dark-900/30 rounded-xl border border-dark-700/50 overflow-hidden">
+          {/* Past Sessions History Section */}
+          <div className="mt-12">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 mb-6">
+              <div>
+                <h2 className="text-lg font-bold text-white font-display">
+                  Past Assessment History
+                </h2>
+                <p className="text-xs text-slate-400">
+                  Review complete transcripts, code solutions, and AI feedback reports.
+                </p>
+              </div>
+
+              {history.length > 0 && (
+                <div className="relative w-full sm:w-64">
+                  <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500" />
+                  <input
+                    type="text"
+                    placeholder="Search past sessions..."
+                    value={searchQuery}
+                    onChange={(e) => setSearchQuery(e.target.value)}
+                    className="w-full pl-9 pr-3 py-1.5 bg-[#090d16] border border-slate-800 rounded-lg text-xs text-slate-200 placeholder-slate-600 focus:border-indigo-500"
+                  />
+                </div>
+              )}
+            </div>
+
+            <div className="surface-card rounded-2xl p-6 border border-slate-800 shadow-elevated">
+              {loadingHistory ? (
+                <div className="space-y-3">
+                  {[1, 2, 3].map((i) => (
+                    <div key={i} className="h-16 rounded-xl shimmer" />
+                  ))}
+                </div>
+              ) : history.length === 0 ? (
+                <div className="text-center py-12 text-slate-500">
+                  <FiBarChart2 className="w-10 h-10 mx-auto mb-3 opacity-40 text-slate-600" />
+                  <p className="text-sm font-medium text-slate-400">No mock sessions recorded yet</p>
+                  <p className="text-xs text-slate-600 mt-1">Configure your parameters above to launch your first interview.</p>
+                </div>
+              ) : filteredHistory.length === 0 ? (
+                <div className="text-center py-8 text-slate-500 text-xs">
+                  No sessions match your search criteria.
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {filteredHistory.map((entry) => {
+                    const isExpanded = expandedId === entry.id;
+                    const dateFormatted = new Date(entry.created_at).toLocaleDateString('en-US', {
+                      month: 'short',
+                      day: 'numeric',
+                      year: 'numeric',
+                    });
+
+                    return (
+                      <div
+                        key={entry.id}
+                        className="rounded-xl border border-slate-800/80 bg-[#070b14] overflow-hidden transition-colors"
+                      >
                         <button
-                          onClick={() => setExpandedId(expandedId === entry.id ? null : entry.id)}
-                          className="w-full px-5 py-4 flex items-center justify-between hover:bg-dark-800/30 transition-colors"
+                          onClick={() => setExpandedId(isExpanded ? null : entry.id)}
+                          className="w-full px-4 sm:px-5 py-3.5 flex items-center justify-between hover:bg-slate-900/60 transition-colors text-left"
                         >
-                          <div className="flex items-center gap-4">
-                            <div className="w-10 h-10 rounded-lg bg-primary-600/20 flex items-center justify-center text-sm font-bold text-primary-400">
+                          <div className="flex items-center gap-3.5 min-w-0">
+                            <div className="w-9 h-9 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-xs font-bold text-indigo-400 shrink-0 font-mono">
                               {entry.role.charAt(0)}
                             </div>
-                            <div className="text-left">
-                              <p className="text-white font-medium text-sm">{entry.role}</p>
-                              <p className="text-dark-400 text-xs">{entry.round_type} • {entry.created_at.slice(0, 10)}</p>
+                            <div className="min-w-0">
+                              <p className="text-white font-medium text-xs sm:text-sm truncate">
+                                {entry.role}
+                              </p>
+                              <p className="text-slate-500 text-[11px] font-mono">
+                                {entry.round_type} &bull; {dateFormatted}
+                              </p>
                             </div>
                           </div>
-                          {expandedId === entry.id ? <FiChevronUp className="w-4 h-4 text-dark-400" /> : <FiChevronDown className="w-4 h-4 text-dark-400" />}
+
+                          <div className="flex items-center gap-3">
+                            <span className="text-[11px] font-mono text-slate-500 hidden sm:inline">
+                              {isExpanded ? 'Hide Report' : 'Inspect Report'}
+                            </span>
+                            {isExpanded ? (
+                              <FiChevronUp className="w-4 h-4 text-slate-400" />
+                            ) : (
+                              <FiChevronDown className="w-4 h-4 text-slate-400" />
+                            )}
+                          </div>
                         </button>
-                        {expandedId === entry.id && (
-                          <motion.div
-                            initial={{ height: 0, opacity: 0 }}
-                            animate={{ height: 'auto', opacity: 1 }}
-                            className="px-5 pb-4 border-t border-dark-700/30"
-                          >
-                            <div className="pt-4 space-y-3">
-                              <div>
-                                <p className="text-xs font-medium text-dark-500 mb-1">Questions</p>
-                                <p className="text-dark-200 text-sm whitespace-pre-wrap">{entry.question}</p>
+
+                        <AnimatePresence>
+                          {isExpanded && (
+                            <motion.div
+                              initial={{ height: 0, opacity: 0 }}
+                              animate={{ height: 'auto', opacity: 1 }}
+                              exit={{ height: 0, opacity: 0 }}
+                              transition={{ duration: 0.2 }}
+                              className="px-4 sm:px-5 pb-5 border-t border-slate-800/80 bg-[#090d16]"
+                            >
+                              <div className="pt-4 space-y-4 text-xs">
+                                <div>
+                                  <span className="font-mono uppercase text-[10px] tracking-wider text-slate-500 block mb-1">
+                                    Assessed Question:
+                                  </span>
+                                  <p className="text-slate-200 leading-relaxed bg-[#070b14] p-3 rounded-lg border border-slate-800">
+                                    {entry.question}
+                                  </p>
+                                </div>
+
+                                <div>
+                                  <span className="font-mono uppercase text-[10px] tracking-wider text-slate-500 block mb-1">
+                                    Candidate Submission:
+                                  </span>
+                                  {entry.round_type?.includes('Technical') ? (
+                                    <pre className="bg-[#060910] p-3 rounded-lg border border-slate-800 text-slate-300 font-mono overflow-x-auto whitespace-pre-wrap text-xs leading-5">
+                                      {entry.user_answer}
+                                    </pre>
+                                  ) : (
+                                    <p className="text-slate-300 leading-relaxed bg-[#070b14] p-3 rounded-lg border border-slate-800">
+                                      {entry.user_answer}
+                                    </p>
+                                  )}
+                                </div>
+
+                                <div>
+                                  <span className="font-mono uppercase text-[10px] tracking-wider text-indigo-400 block mb-1">
+                                    AI Evaluation Report:
+                                  </span>
+                                  <div className="text-slate-300 leading-relaxed bg-[#070b14] p-3.5 rounded-lg border border-slate-800 whitespace-pre-wrap font-sans">
+                                    {entry.feedback_report}
+                                  </div>
+                                </div>
                               </div>
-                              <div>
-                                <p className="text-xs font-medium text-dark-500 mb-1">Your Answers</p>
-                                {entry.round_type?.includes('Technical') ? (
-                                  <pre className="bg-dark-950 rounded-lg p-3 text-sm text-dark-200 overflow-x-auto font-mono">{entry.user_answer}</pre>
-                                ) : (
-                                  <p className="text-dark-200 text-sm whitespace-pre-wrap">{entry.user_answer}</p>
-                                )}
-                              </div>
-                              <div>
-                                <p className="text-xs font-medium text-dark-500 mb-1">AI Feedback</p>
-                                <div className="text-dark-200 text-sm whitespace-pre-wrap">{entry.feedback_report}</div>
-                              </div>
-                            </div>
-                          </motion.div>
-                        )}
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
                       </div>
-                    ))}
-                  </div>
-                )}
-              </div>
-            </motion.div>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          </div>
         </motion.div>
       </main>
 
@@ -549,34 +715,40 @@ export default function DashboardPage() {
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm px-4"
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm px-4"
             onClick={() => setShowLogoutConfirm(false)}
           >
             <motion.div
-              initial={{ scale: 0.9, opacity: 0 }}
+              initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.9, opacity: 0 }}
-              transition={{ type: 'spring', duration: 0.4 }}
-              className="glass rounded-2xl p-8 max-w-sm w-full text-center"
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="surface-card rounded-2xl p-6 max-w-sm w-full text-center border border-slate-800 shadow-modal"
               onClick={(e) => e.stopPropagation()}
             >
-              <div className="w-14 h-14 rounded-full bg-red-500/15 flex items-center justify-center mx-auto mb-5">
-                <FiAlertTriangle className="w-7 h-7 text-red-400" />
+              <div className="w-12 h-12 rounded-full bg-rose-500/10 border border-rose-500/20 flex items-center justify-center mx-auto mb-4 text-rose-400">
+                <FiAlertTriangle className="w-5 h-5" />
               </div>
-              <h3 className="text-xl font-bold text-white mb-2">Logout</h3>
-              <p className="text-dark-400 text-sm mb-6">Are you sure you want to logout?</p>
+              <h3 className="text-lg font-bold text-white mb-1.5 font-display">Sign Out</h3>
+              <p className="text-slate-400 text-xs mb-6 leading-relaxed">
+                Are you sure you want to exit your candidate session? You can sign back in anytime.
+              </p>
               <div className="flex gap-3">
                 <button
+                  type="button"
                   onClick={() => setShowLogoutConfirm(false)}
-                  className="flex-1 py-2.5 border border-dark-600 hover:border-dark-500 text-dark-300 hover:text-white rounded-xl font-medium transition-all"
+                  className="flex-1 py-2 px-3 border border-slate-700 hover:border-slate-600 text-slate-300 hover:text-white rounded-lg text-xs font-semibold transition-colors"
                 >
                   Cancel
                 </button>
                 <button
-                  onClick={() => { logout(); navigate('/auth'); }}
-                  className="flex-1 py-2.5 bg-red-600 hover:bg-red-500 text-white rounded-xl font-semibold transition-all"
+                  type="button"
+                  onClick={() => {
+                    logout();
+                    navigate('/auth');
+                  }}
+                  className="flex-1 py-2 px-3 bg-rose-600 hover:bg-rose-500 text-white rounded-lg text-xs font-semibold transition-colors shadow-subtle"
                 >
-                  Logout
+                  Confirm Sign Out
                 </button>
               </div>
             </motion.div>

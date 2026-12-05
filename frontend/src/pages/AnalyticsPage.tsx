@@ -6,8 +6,9 @@ import { historyAPI, InterviewHistory } from '../services/api';
 import toast from 'react-hot-toast';
 import {
   FiArrowLeft, FiBarChart2, FiTrendingUp, FiTarget,
-  FiClock, FiBriefcase, FiAward, FiCalendar
+  FiClock, FiBriefcase, FiAward, FiCalendar, FiSearch
 } from 'react-icons/fi';
+import BrandLogo from '../components/BrandLogo';
 
 function extractScore(feedback: string): number | null {
   if (!feedback) return null;
@@ -60,17 +61,12 @@ function getWeeklyData(data: InterviewHistory[]): { week: string; count: number 
   return weeks;
 }
 
-const BAR_COLORS = [
-  'bg-primary-500', 'bg-purple-500', 'bg-blue-500', 'bg-green-500',
-  'bg-yellow-500', 'bg-pink-500', 'bg-cyan-500', 'bg-orange-500',
-  'bg-red-500', 'bg-indigo-500', 'bg-teal-500', 'bg-rose-500',
-];
-
 export default function AnalyticsPage() {
   const { user } = useAuth();
   const navigate = useNavigate();
   const [history, setHistory] = useState<InterviewHistory[]>([]);
   const [loading, setLoading] = useState(true);
+  const [searchQuery, setSearchQuery] = useState('');
 
   useEffect(() => {
     if (user) {
@@ -86,7 +82,7 @@ export default function AnalyticsPage() {
           });
           setHistory(unique);
         })
-        .catch(() => toast.error('Failed to load analytics'))
+        .catch(() => toast.error('Failed to load assessment analytics'))
         .finally(() => setLoading(false));
     }
   }, [user]);
@@ -118,210 +114,349 @@ export default function AnalyticsPage() {
   const bestRole = Object.entries(roleCounts).sort((a, b) => b[1] - a[1])[0];
   const bestRound = Object.entries(roundCounts).sort((a, b) => b[1] - a[1])[0];
 
+  const filteredHistory = history.filter((item) => {
+    if (!searchQuery) return true;
+    const q = searchQuery.toLowerCase();
+    return (
+      item.role.toLowerCase().includes(q) ||
+      item.round_type.toLowerCase().includes(q) ||
+      item.question.toLowerCase().includes(q)
+    );
+  });
+
   return (
-    <div className="min-h-screen">
-      <header className="glass border-b border-dark-700/50 sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+    <div className="min-h-screen bg-[#070b14] text-slate-100">
+      {/* Top Navigation */}
+      <header className="nav-blur sticky top-0 z-30 shrink-0">
+        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <button onClick={() => navigate('/dashboard')} className="p-2 rounded-lg hover:bg-dark-800 text-dark-400 hover:text-white transition-colors">
-              <FiArrowLeft className="w-5 h-5" />
+            <button
+              onClick={() => navigate('/dashboard')}
+              className="p-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-white transition-colors"
+              title="Return to Dashboard"
+            >
+              <FiArrowLeft className="w-4 h-4" />
             </button>
-            <h1 className="text-lg font-semibold text-white">Analytics</h1>
+            <div className="flex items-center gap-2">
+              <BrandLogo size="sm" />
+              <span className="text-slate-600 font-mono text-xs">/</span>
+              <span className="text-xs font-mono uppercase tracking-wider text-slate-300 font-semibold">
+                Candidate Analytics
+              </span>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 font-mono text-xs text-slate-400">
+            <span className="w-2 h-2 rounded-full bg-emerald-400 live-indicator" />
+            <span>METRICS RECONCILED</span>
           </div>
         </div>
       </header>
 
+      {/* Main Analytics Container */}
       <main className="max-w-7xl mx-auto px-4 sm:px-6 py-8">
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5 }}>
+        <motion.div initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4 }}>
+          {/* Header Description */}
+          <div className="mb-8">
+            <h1 className="text-2xl sm:text-3xl font-bold text-white font-display">
+              Performance Intelligence & Rehearsal Metrics
+            </h1>
+            <p className="text-xs sm:text-sm text-slate-400 mt-1">
+              Longitudinal tracking across interview specializations, score progression, and practice volume.
+            </p>
+          </div>
 
           {loading ? (
-            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
               {[1, 2, 3, 4].map((i) => (
-                <div key={i} className="glass rounded-2xl p-6 h-32 shimmer" />
+                <div key={i} className="surface-card rounded-2xl p-6 h-32 shimmer border border-slate-800" />
               ))}
             </div>
           ) : totalInterviews === 0 ? (
-            <div className="glass rounded-2xl p-12 text-center">
-              <FiBarChart2 className="w-12 h-12 mx-auto mb-3 opacity-30 text-dark-500" />
-              <p className="text-dark-400">No interviews yet. Start your first one to see analytics!</p>
+            <div className="surface-card rounded-2xl p-12 text-center border border-slate-800 mb-8">
+              <FiBarChart2 className="w-12 h-12 mx-auto mb-3 opacity-40 text-slate-600" />
+              <h3 className="text-base font-bold text-white mb-1">No Assessment Data Yet</h3>
+              <p className="text-xs text-slate-400 max-w-sm mx-auto mb-5">
+                Complete your first mock interview to generate scoring telemetry and competency trends.
+              </p>
+              <button
+                onClick={() => navigate('/dashboard')}
+                className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold shadow-subtle transition-all"
+              >
+                Go to Interview Studio
+              </button>
             </div>
           ) : (
             <>
-              {/* Stat Cards */}
+              {/* Primary Metric KPI Cards */}
               <div className="grid sm:grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
-                {[
-                  { icon: FiTarget, label: 'Total Interviews', value: totalInterviews, color: 'from-primary-500 to-purple-500' },
-                  { icon: FiAward, label: 'Avg Score', value: `${avgScore}/10`, color: 'from-green-500 to-emerald-500' },
-                  { icon: FiBriefcase, label: 'Top Role', value: bestRole?.[0] || 'N/A', color: 'from-blue-500 to-cyan-500' },
-                  { icon: FiTrendingUp, label: 'Top Round', value: bestRound?.[0] || 'N/A', color: 'from-yellow-500 to-orange-500' },
-                ].map((stat, i) => (
-                  <motion.div
-                    key={i}
-                    initial={{ opacity: 0, y: 20 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: i * 0.1 }}
-                    className="glass rounded-2xl p-5"
-                  >
-                    <div className="flex items-center gap-3 mb-3">
-                      <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${stat.color} flex items-center justify-center`}>
-                        <stat.icon className="w-5 h-5 text-white" />
-                      </div>
-                      <span className="text-dark-400 text-sm">{stat.label}</span>
+                {/* Total Sessions */}
+                <div className="surface-card rounded-2xl p-5 border border-slate-800 shadow-elevated">
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-xs font-mono uppercase text-slate-400">Total Interviews</span>
+                    <div className="w-8 h-8 rounded-lg bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-indigo-400">
+                      <FiTarget className="w-4 h-4" />
                     </div>
-                    <p className="text-white text-xl font-bold truncate">{stat.value}</p>
-                  </motion.div>
-                ))}
+                  </div>
+                  <p className="text-2xl font-bold text-white font-mono tabular-nums">{totalInterviews}</p>
+                  <p className="text-[11px] text-slate-500 mt-1">Sessions recorded</p>
+                </div>
+
+                {/* Average Score */}
+                <div className="surface-card rounded-2xl p-5 border border-slate-800 shadow-elevated">
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-xs font-mono uppercase text-slate-400">Average Score</span>
+                    <div className="w-8 h-8 rounded-lg bg-emerald-500/10 border border-emerald-500/20 flex items-center justify-center text-emerald-400">
+                      <FiAward className="w-4 h-4" />
+                    </div>
+                  </div>
+                  <p className="text-2xl font-bold text-white font-mono tabular-nums">
+                    {avgScore}{avgScore !== 'N/A' && <span className="text-sm text-slate-500 font-sans">/10</span>}
+                  </p>
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    {avgScore !== 'N/A' && Number(avgScore) >= 7 ? 'Competitive Staff Tier' : 'Continuous Rehearsal'}
+                  </p>
+                </div>
+
+                {/* Top Job Track */}
+                <div className="surface-card rounded-2xl p-5 border border-slate-800 shadow-elevated">
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-xs font-mono uppercase text-slate-400">Primary Role</span>
+                    <div className="w-8 h-8 rounded-lg bg-blue-500/10 border border-blue-500/20 flex items-center justify-center text-blue-400">
+                      <FiBriefcase className="w-4 h-4" />
+                    </div>
+                  </div>
+                  <p className="text-lg font-bold text-white truncate font-sans">{bestRole?.[0] || 'N/A'}</p>
+                  <p className="text-[11px] text-slate-500 mt-1">{bestRole?.[1] || 0} sessions completed</p>
+                </div>
+
+                {/* Top Round Format */}
+                <div className="surface-card rounded-2xl p-5 border border-slate-800 shadow-elevated">
+                  <div className="flex items-center justify-between mb-3">
+                    <span className="text-xs font-mono uppercase text-slate-400">Primary Format</span>
+                    <div className="w-8 h-8 rounded-lg bg-amber-500/10 border border-amber-500/20 flex items-center justify-center text-amber-400">
+                      <FiTrendingUp className="w-4 h-4" />
+                    </div>
+                  </div>
+                  <p className="text-lg font-bold text-white truncate font-sans">{bestRound?.[0] || 'N/A'}</p>
+                  <p className="text-[11px] text-slate-500 mt-1">{bestRound?.[1] || 0} sessions completed</p>
+                </div>
               </div>
 
+              {/* Charts Grid: Role & Round Distribution */}
               <div className="grid lg:grid-cols-2 gap-6 mb-8">
-                {/* Interviews by Role */}
-                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.2 }} className="glass rounded-2xl p-6">
-                  <h3 className="text-sm font-semibold text-dark-300 uppercase tracking-wider mb-4 flex items-center gap-2">
-                    <FiBriefcase className="w-4 h-4" /> Interviews by Role
+                {/* Distribution by Role */}
+                <div className="surface-card rounded-2xl p-6 border border-slate-800 shadow-elevated">
+                  <h3 className="text-xs font-mono uppercase tracking-wider text-slate-300 font-semibold mb-5 flex items-center gap-2">
+                    <FiBriefcase className="w-4 h-4 text-indigo-400" />
+                    Practice Distribution by Role Track
                   </h3>
-                  <div className="space-y-3">
+                  <div className="space-y-3.5">
                     {Object.entries(roleCounts)
                       .sort((a, b) => b[1] - a[1])
-                      .map(([role, count], i) => (
-                        <div key={role} className="flex items-center gap-3">
-                          <span className="text-dark-300 text-sm w-40 truncate">{role}</span>
-                          <div className="flex-1 h-6 bg-dark-900/50 rounded-lg overflow-hidden">
-                            <motion.div
-                              initial={{ width: 0 }}
-                              animate={{ width: `${(count / maxBarCount) * 100}%` }}
-                              transition={{ delay: 0.3 + i * 0.05, duration: 0.5 }}
-                              className={`h-full rounded-lg ${BAR_COLORS[i % BAR_COLORS.length]}`}
-                            />
+                      .map(([roleName, count], idx) => {
+                        const pct = Math.round((count / maxBarCount) * 100);
+                        return (
+                          <div key={roleName} className="space-y-1 text-xs">
+                            <div className="flex justify-between items-center text-slate-300">
+                              <span className="font-medium truncate max-w-xs">{roleName}</span>
+                              <span className="font-mono text-slate-400 text-[11px]">
+                                {count} {count === 1 ? 'session' : 'sessions'}
+                              </span>
+                            </div>
+                            <div className="h-2 bg-[#070b14] rounded-full overflow-hidden border border-slate-800/80">
+                              <div
+                                style={{ width: `${pct}%` }}
+                                className="h-full bg-indigo-500 rounded-full transition-all duration-500"
+                              />
+                            </div>
                           </div>
-                          <span className="text-white text-sm font-semibold w-8 text-right">{count}</span>
-                        </div>
-                      ))}
+                        );
+                      })}
                   </div>
-                </motion.div>
+                </div>
 
-                {/* Interviews by Round */}
-                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.3 }} className="glass rounded-2xl p-6">
-                  <h3 className="text-sm font-semibold text-dark-300 uppercase tracking-wider mb-4 flex items-center gap-2">
-                    <FiTarget className="w-4 h-4" /> Interviews by Round
+                {/* Distribution by Round */}
+                <div className="surface-card rounded-2xl p-6 border border-slate-800 shadow-elevated">
+                  <h3 className="text-xs font-mono uppercase tracking-wider text-slate-300 font-semibold mb-5 flex items-center gap-2">
+                    <FiTarget className="w-4 h-4 text-indigo-400" />
+                    Practice Distribution by Round Format
                   </h3>
-                  <div className="space-y-3">
+                  <div className="space-y-3.5">
                     {Object.entries(roundCounts)
                       .sort((a, b) => b[1] - a[1])
-                      .map(([round, count], i) => (
-                        <div key={round} className="flex items-center gap-3">
-                          <span className="text-dark-300 text-sm w-40 truncate">{round}</span>
-                          <div className="flex-1 h-6 bg-dark-900/50 rounded-lg overflow-hidden">
-                            <motion.div
-                              initial={{ width: 0 }}
-                              animate={{ width: `${(count / maxBarCount) * 100}%` }}
-                              transition={{ delay: 0.4 + i * 0.05, duration: 0.5 }}
-                              className={`h-full rounded-lg ${BAR_COLORS[(i + 3) % BAR_COLORS.length]}`}
-                            />
+                      .map(([roundName, count], idx) => {
+                        const pct = Math.round((count / maxBarCount) * 100);
+                        return (
+                          <div key={roundName} className="space-y-1 text-xs">
+                            <div className="flex justify-between items-center text-slate-300">
+                              <span className="font-medium truncate max-w-xs">{roundName}</span>
+                              <span className="font-mono text-slate-400 text-[11px]">
+                                {count} {count === 1 ? 'session' : 'sessions'}
+                              </span>
+                            </div>
+                            <div className="h-2 bg-[#070b14] rounded-full overflow-hidden border border-slate-800/80">
+                              <div
+                                style={{ width: `${pct}%` }}
+                                className="h-full bg-blue-500 rounded-full transition-all duration-500"
+                              />
+                            </div>
                           </div>
-                          <span className="text-white text-sm font-semibold w-8 text-right">{count}</span>
-                        </div>
-                      ))}
+                        );
+                      })}
                   </div>
-                </motion.div>
+                </div>
               </div>
 
-              {/* Weekly Trend */}
-              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 }} className="glass rounded-2xl p-6 mb-8">
-                <h3 className="text-sm font-semibold text-dark-300 uppercase tracking-wider mb-4 flex items-center gap-2">
-                  <FiCalendar className="w-4 h-4" /> Weekly Activity (Last 8 Weeks)
-                </h3>
-                <div className="flex items-end gap-2 h-48">
-                  {weeklyData.map((week, i) => (
-                    <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                      <span className="text-dark-400 text-xs font-medium">{week.count}</span>
-                      <motion.div
-                        initial={{ height: 0 }}
-                        animate={{ height: week.count > 0 ? `${(week.count / maxWeekCount) * 100}%` : '4px' }}
-                        transition={{ delay: 0.5 + i * 0.05, duration: 0.4 }}
-                        className={`w-full rounded-t-lg min-h-[4px] ${
-                          week.count > 0 ? 'bg-gradient-to-t from-primary-600 to-primary-400' : 'bg-dark-800'
-                        }`}
-                      />
-                      <span className="text-dark-500 text-xs">{week.week}</span>
-                    </div>
-                  ))}
-                </div>
-              </motion.div>
-
-              {/* Score Trend */}
-              {recentScores.length > 0 && (
-                <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.5 }} className="glass rounded-2xl p-6 mb-8">
-                  <h3 className="text-sm font-semibold text-dark-300 uppercase tracking-wider mb-4 flex items-center gap-2">
-                    <FiTrendingUp className="w-4 h-4" /> Score Trend (Last 10 Interviews)
+              {/* Weekly Practice Activity Cadence */}
+              <div className="surface-card rounded-2xl p-6 border border-slate-800 shadow-elevated mb-8">
+                <div className="flex items-center justify-between pb-3 border-b border-slate-800/80 mb-6">
+                  <h3 className="text-xs font-mono uppercase tracking-wider text-slate-300 font-semibold flex items-center gap-2">
+                    <FiCalendar className="w-4 h-4 text-indigo-400" />
+                    Weekly Assessment Cadence (Last 8 Weeks)
                   </h3>
-                  <div className="flex items-end gap-3 h-48">
-                    {recentScores.map((item, i) => (
-                      <div key={i} className="flex-1 flex flex-col items-center gap-1 min-w-0">
-                        <span className="text-dark-400 text-xs font-medium">{item.score}/10</span>
-                        <motion.div
-                          initial={{ height: 0 }}
-                          animate={{ height: `${(item.score! / 10) * 100}%` }}
-                          transition={{ delay: 0.6 + i * 0.05, duration: 0.4 }}
-                          className={`w-full rounded-t-lg min-h-[4px] ${
-                            item.score! >= 7 ? 'bg-gradient-to-t from-green-600 to-green-400'
-                              : item.score! >= 4 ? 'bg-gradient-to-t from-yellow-600 to-yellow-400'
-                              : 'bg-gradient-to-t from-red-600 to-red-400'
+                  <span className="text-[11px] font-mono text-slate-500">
+                    Sessions per 7-day interval
+                  </span>
+                </div>
+
+                <div className="flex items-end gap-3 sm:gap-6 h-44 pt-4">
+                  {weeklyData.map((week, idx) => {
+                    const heightPct = week.count > 0 ? Math.max((week.count / maxWeekCount) * 100, 8) : 4;
+                    return (
+                      <div key={idx} className="flex-1 flex flex-col items-center gap-2 h-full justify-end group">
+                        <span className="text-[11px] font-mono text-slate-400 opacity-0 group-hover:opacity-100 transition-opacity">
+                          {week.count}
+                        </span>
+                        <div
+                          style={{ height: `${heightPct}%` }}
+                          className={`w-full rounded-md transition-all duration-300 ${
+                            week.count > 0
+                              ? 'bg-indigo-600 group-hover:bg-indigo-500 shadow-subtle'
+                              : 'bg-slate-900 border border-slate-800'
                           }`}
                         />
-                        <span className="text-dark-500 text-xs truncate w-full text-center">{item.date}</span>
+                        <span className="text-[11px] font-mono text-slate-500 truncate w-full text-center">
+                          {week.week}
+                        </span>
                       </div>
-                    ))}
+                    );
+                  })}
+                </div>
+              </div>
+
+              {/* Longitudinal Score Trend */}
+              {recentScores.length > 0 && (
+                <div className="surface-card rounded-2xl p-6 border border-slate-800 shadow-elevated mb-8">
+                  <div className="flex items-center justify-between pb-3 border-b border-slate-800/80 mb-6">
+                    <h3 className="text-xs font-mono uppercase tracking-wider text-slate-300 font-semibold flex items-center gap-2">
+                      <FiTrendingUp className="w-4 h-4 text-indigo-400" />
+                      Score Progression (Last 10 Evaluated Sessions)
+                    </h3>
+                    <div className="flex items-center gap-4 text-[11px] font-mono">
+                      <span className="flex items-center gap-1.5 text-emerald-400">
+                        <span className="w-2 h-2 rounded-full bg-emerald-400" /> &ge; 7 (Senior / Staff)
+                      </span>
+                      <span className="flex items-center gap-1.5 text-amber-400">
+                        <span className="w-2 h-2 rounded-full bg-amber-400" /> 4 - 6.9 (Solid)
+                      </span>
+                      <span className="flex items-center gap-1.5 text-rose-400">
+                        <span className="w-2 h-2 rounded-full bg-rose-400" /> &lt; 4 (Needs Focus)
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex justify-center gap-6 mt-4">
-                    <div className="flex items-center gap-1.5 text-xs text-dark-400">
-                      <div className="w-3 h-3 rounded bg-green-500" /> Good (7+)
-                    </div>
-                    <div className="flex items-center gap-1.5 text-xs text-dark-400">
-                      <div className="w-3 h-3 rounded bg-yellow-500" /> Average (4-6)
-                    </div>
-                    <div className="flex items-center gap-1.5 text-xs text-dark-400">
-                      <div className="w-3 h-3 rounded bg-red-500" /> Needs Work (&lt;4)
-                    </div>
+
+                  <div className="flex items-end gap-3 sm:gap-6 h-44 pt-4">
+                    {recentScores.map((item, idx) => {
+                      const scoreHeight = Math.max((item.score! / 10) * 100, 6);
+                      const isHigh = item.score! >= 7;
+                      const isMid = item.score! >= 4 && item.score! < 7;
+
+                      return (
+                        <div key={idx} className="flex-1 flex flex-col items-center gap-2 h-full justify-end group">
+                          <span className="text-[11px] font-mono text-slate-300 font-bold">
+                            {item.score}/10
+                          </span>
+                          <div
+                            style={{ height: `${scoreHeight}%` }}
+                            className={`w-full rounded-md transition-all duration-300 ${
+                              isHigh
+                                ? 'bg-emerald-500 group-hover:bg-emerald-400'
+                                : isMid
+                                ? 'bg-amber-500 group-hover:bg-amber-400'
+                                : 'bg-rose-500 group-hover:bg-rose-400'
+                            }`}
+                          />
+                          <span className="text-[10px] font-mono text-slate-500 truncate w-full text-center">
+                            {item.date}
+                          </span>
+                        </div>
+                      );
+                    })}
                   </div>
-                </motion.div>
+                </div>
               )}
 
-              {/* Recent Interviews Table */}
-              <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.6 }} className="glass rounded-2xl p-6">
-                <h3 className="text-sm font-semibold text-dark-300 uppercase tracking-wider mb-4 flex items-center gap-2">
-                  <FiClock className="w-4 h-4" /> Recent Interviews
-                </h3>
+              {/* Assessment Audit Log Table */}
+              <div className="surface-card rounded-2xl p-6 sm:p-8 border border-slate-800 shadow-elevated">
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-4 border-b border-slate-800/80 mb-5">
+                  <h3 className="text-sm font-bold text-white font-display">
+                    Assessment Audit Log
+                  </h3>
+
+                  <div className="relative w-full sm:w-64">
+                    <FiSearch className="absolute left-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-slate-500" />
+                    <input
+                      type="text"
+                      placeholder="Filter records..."
+                      value={searchQuery}
+                      onChange={(e) => setSearchQuery(e.target.value)}
+                      className="w-full pl-9 pr-3 py-1.5 bg-[#090d16] border border-slate-800 rounded-lg text-xs text-slate-200 placeholder-slate-600 focus:border-indigo-500"
+                    />
+                  </div>
+                </div>
+
                 <div className="overflow-x-auto">
-                  <table className="w-full text-sm">
+                  <table className="w-full text-xs">
                     <thead>
-                      <tr className="border-b border-dark-700/50">
-                        <th className="text-left text-dark-400 font-medium pb-3 pr-4">Date</th>
-                        <th className="text-left text-dark-400 font-medium pb-3 pr-4">Role</th>
-                        <th className="text-left text-dark-400 font-medium pb-3 pr-4">Round</th>
-                        <th className="text-left text-dark-400 font-medium pb-3">Score</th>
+                      <tr className="border-b border-slate-800 text-slate-500 font-mono text-[11px] uppercase tracking-wider">
+                        <th className="text-left pb-3 pr-4 font-semibold">Assessment Date</th>
+                        <th className="text-left pb-3 pr-4 font-semibold">Job Track</th>
+                        <th className="text-left pb-3 pr-4 font-semibold">Format</th>
+                        <th className="text-left pb-3 font-semibold">Evaluated Score</th>
                       </tr>
                     </thead>
-                    <tbody>
-                      {history.slice(0, 10).map((item) => {
+                    <tbody className="divide-y divide-slate-800/60">
+                      {filteredHistory.slice(0, 15).map((item) => {
                         const score = extractScore(item.feedback_report);
                         return (
-                          <tr key={item.id} className="border-b border-dark-700/30">
-                            <td className="py-3 pr-4 text-dark-300">
-                              {new Date(item.created_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                          <tr key={item.id} className="hover:bg-slate-900/40 transition-colors">
+                            <td className="py-3.5 pr-4 text-slate-400 font-mono text-[11px]">
+                              {new Date(item.created_at).toLocaleDateString('en-US', {
+                                month: 'short',
+                                day: 'numeric',
+                                year: 'numeric',
+                              })}
                             </td>
-                            <td className="py-3 pr-4 text-white font-medium">{item.role}</td>
-                            <td className="py-3 pr-4 text-dark-300">{item.round_type}</td>
-                            <td className="py-3">
+                            <td className="py-3.5 pr-4 text-white font-medium">{item.role}</td>
+                            <td className="py-3.5 pr-4 text-slate-400 font-mono text-[11px]">
+                              {item.round_type}
+                            </td>
+                            <td className="py-3.5">
                               {score !== null ? (
-                                <span className={`px-2 py-0.5 rounded-lg text-xs font-semibold ${
-                                  score >= 7 ? 'bg-green-500/20 text-green-400'
-                                    : score >= 4 ? 'bg-yellow-500/20 text-yellow-400'
-                                    : 'bg-red-500/20 text-red-400'
-                                }`}>
+                                <span
+                                  className={`px-2.5 py-0.5 rounded-full text-[11px] font-mono font-semibold border ${
+                                    score >= 7
+                                      ? 'bg-emerald-500/10 border-emerald-500/20 text-emerald-400'
+                                      : score >= 4
+                                      ? 'bg-amber-500/10 border-amber-500/20 text-amber-400'
+                                      : 'bg-rose-500/10 border-rose-500/20 text-rose-400'
+                                  }`}
+                                >
                                   {score}/10
                                 </span>
                               ) : (
-                                <span className="text-dark-500">-</span>
+                                <span className="text-slate-600 font-mono text-[11px]">&mdash;</span>
                               )}
                             </td>
                           </tr>
@@ -330,7 +465,7 @@ export default function AnalyticsPage() {
                     </tbody>
                   </table>
                 </div>
-              </motion.div>
+              </div>
             </>
           )}
         </motion.div>

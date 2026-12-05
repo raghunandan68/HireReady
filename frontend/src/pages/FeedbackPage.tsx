@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { useInterview } from '../context/InterviewContext';
@@ -7,8 +7,10 @@ import { interviewAPI } from '../services/api';
 import toast from 'react-hot-toast';
 import {
   FiArrowLeft, FiMessageCircle, FiCheckCircle, FiAlertTriangle,
-  FiTarget, FiSun, FiBarChart2, FiBookOpen, FiZap
+  FiTarget, FiSun, FiBarChart2, FiBookOpen, FiZap, FiAward,
+  FiCheck, FiTerminal, FiLayers
 } from 'react-icons/fi';
+import BrandLogo from '../components/BrandLogo';
 
 export default function FeedbackPage() {
   const navigate = useNavigate();
@@ -17,7 +19,7 @@ export default function FeedbackPage() {
   const [feedback, setFeedback] = useState('');
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
-  const feedbackCalledRef = React.useRef(false);
+  const feedbackCalledRef = useRef(false);
 
   useEffect(() => {
     if (transcript.length === 0) {
@@ -42,8 +44,8 @@ export default function FeedbackPage() {
       setFeedback(result.feedback);
       localStorage.setItem('feedbackReport', result.feedback);
     } catch {
-      setError('Failed to generate feedback');
-      toast.error('Failed to generate feedback');
+      setError('Failed to generate assessment report. You can retry below.');
+      toast.error('Failed to generate evaluation feedback');
     }
     setLoading(false);
   };
@@ -58,7 +60,7 @@ export default function FeedbackPage() {
   };
 
   // Parse feedback sections for display
-  const renderFeedback = () => {
+  const renderFeedbackSections = () => {
     if (!feedback) return null;
     const sections = feedback.split(/###\s+/).filter(Boolean);
 
@@ -67,39 +69,73 @@ export default function FeedbackPage() {
       const title = lines[0].trim();
       const content = lines.slice(1).join('\n').trim();
 
-      const getIcon = () => {
-        if (title.includes('Score')) return <FiBarChart2 className="w-5 h-5" />;
-        if (title.includes('Ideal')) return <FiTarget className="w-5 h-5" />;
-        if (title.includes('Analysis')) return <FiBookOpen className="w-5 h-5" />;
-        if (title.includes('Gap')) return <FiAlertTriangle className="w-5 h-5" />;
-        if (title.includes('Suggestion')) return <FiSun className="w-5 h-5" />;
-        return <FiCheckCircle className="w-5 h-5" />;
+      const getSectionMetadata = () => {
+        if (title.toLowerCase().includes('score')) {
+          return {
+            icon: FiAward,
+            badge: 'Quantitative Rubric',
+            color: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20',
+          };
+        }
+        if (title.toLowerCase().includes('ideal')) {
+          return {
+            icon: FiTarget,
+            badge: 'Reference Solution',
+            color: 'text-emerald-400 bg-emerald-500/10 border-emerald-500/20',
+          };
+        }
+        if (title.toLowerCase().includes('analysis') || title.toLowerCase().includes('strength')) {
+          return {
+            icon: FiBookOpen,
+            badge: 'Technical Analysis',
+            color: 'text-blue-400 bg-blue-500/10 border-blue-500/20',
+          };
+        }
+        if (title.toLowerCase().includes('gap') || title.toLowerCase().includes('weakness')) {
+          return {
+            icon: FiAlertTriangle,
+            badge: 'Critical Areas for Growth',
+            color: 'text-rose-400 bg-rose-500/10 border-rose-500/20',
+          };
+        }
+        if (title.toLowerCase().includes('suggestion') || title.toLowerCase().includes('recommendation')) {
+          return {
+            icon: FiSun,
+            badge: 'Study Roadmap',
+            color: 'text-amber-400 bg-amber-500/10 border-amber-500/20',
+          };
+        }
+        return {
+          icon: FiCheckCircle,
+          badge: 'Evaluation Vector',
+          color: 'text-indigo-400 bg-indigo-500/10 border-indigo-500/20',
+        };
       };
 
-      const getGradient = () => {
-        if (title.includes('Score')) return 'from-blue-500/20 to-cyan-500/20';
-        if (title.includes('Ideal')) return 'from-green-500/20 to-emerald-500/20';
-        if (title.includes('Analysis')) return 'from-purple-500/20 to-pink-500/20';
-        if (title.includes('Gap')) return 'from-orange-500/20 to-red-500/20';
-        if (title.includes('Suggestion')) return 'from-yellow-500/20 to-amber-500/20';
-        return 'from-primary-500/20 to-purple-500/20';
-      };
+      const meta = getSectionMetadata();
+      const Icon = meta.icon;
 
       return (
         <motion.div
           key={i}
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: i * 0.1 }}
-          className="glass rounded-2xl p-6 mb-4"
+          transition={{ delay: i * 0.08 }}
+          className="surface-card rounded-2xl p-6 border border-slate-800 shadow-elevated"
         >
-          <div className="flex items-center gap-3 mb-4">
-            <div className={`w-10 h-10 rounded-xl bg-gradient-to-br ${getGradient()} flex items-center justify-center text-white`}>
-              {getIcon()}
+          <div className="flex items-center justify-between pb-3 border-b border-slate-800/80 mb-4">
+            <div className="flex items-center gap-2.5">
+              <div className={`w-8 h-8 rounded-lg border flex items-center justify-center ${meta.color}`}>
+                <Icon className="w-4 h-4" />
+              </div>
+              <h3 className="text-base font-semibold text-white font-sans">{title}</h3>
             </div>
-            <h3 className="text-lg font-semibold text-white">{title}</h3>
+            <span className="text-[11px] font-mono uppercase text-slate-500 tracking-wider">
+              {meta.badge}
+            </span>
           </div>
-          <div className="text-dark-200 text-sm leading-relaxed whitespace-pre-wrap pl-13">
+
+          <div className="text-slate-300 text-xs sm:text-sm leading-relaxed whitespace-pre-wrap font-sans">
             {content}
           </div>
         </motion.div>
@@ -108,125 +144,213 @@ export default function FeedbackPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col">
-      {/* Header */}
-      <header className="glass border-b border-dark-700/50 sticky top-0 z-30">
-        <div className="max-w-7xl mx-auto px-4 sm:px-6 py-4 flex items-center justify-between">
+    <div className="min-h-screen flex flex-col bg-[#070b14] text-slate-100">
+      {/* Top Header */}
+      <header className="nav-blur sticky top-0 z-30 shrink-0">
+        <div className="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <button onClick={handleBack} className="p-2 rounded-lg hover:bg-dark-800 text-dark-400 hover:text-white transition-colors">
-              <FiArrowLeft className="w-5 h-5" />
+            <button
+              onClick={handleBack}
+              className="p-2 rounded-lg bg-slate-900 hover:bg-slate-800 border border-slate-800 text-slate-400 hover:text-white transition-colors"
+              title="Return to Dashboard"
+            >
+              <FiArrowLeft className="w-4 h-4" />
             </button>
-            <h1 className="text-lg font-semibold text-white">Interview Feedback</h1>
+            <div className="flex items-center gap-2">
+              <BrandLogo size="sm" />
+              <span className="text-slate-600 font-mono text-xs">/</span>
+              <span className="text-xs font-mono uppercase tracking-wider text-slate-300 font-semibold">
+                Evaluation Report
+              </span>
+            </div>
           </div>
-          <div className="flex items-center gap-2 text-dark-400 text-sm">
-            <FiCheckCircle className="w-4 h-4 text-green-400" />
-            Interview Complete
-          </div>
+
+          <button
+            onClick={handleChat}
+            className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-white text-xs font-semibold shadow-subtle transition-all"
+          >
+            <FiMessageCircle className="w-3.5 h-3.5" />
+            <span>Chat with AI Coach</span>
+          </button>
         </div>
       </header>
 
-      <main className="flex-1 max-w-4xl mx-auto w-full px-4 sm:px-6 py-8">
-        {/* Summary Bar */}
-        <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} className="glass rounded-2xl p-6 mb-8">
-          <div className="flex flex-wrap items-center gap-6">
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-primary-500 to-purple-600 flex items-center justify-center">
-                <FiZap className="w-6 h-6 text-white" />
-              </div>
-              <div>
-                <p className="text-dark-400 text-xs">Role</p>
-                <p className="text-white font-semibold">{config?.role || 'Unknown'}</p>
-              </div>
+      {/* Main Container */}
+      <main className="flex-1 max-w-5xl mx-auto w-full px-4 sm:px-6 py-8 space-y-6">
+        {/* Executive Summary Card */}
+        <motion.div
+          initial={{ opacity: 0, y: 16 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="surface-card rounded-2xl p-6 sm:p-8 border border-slate-800 shadow-elevated"
+        >
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-6 border-b border-slate-800/80 mb-6">
+            <div>
+              <span className="text-xs font-mono uppercase tracking-wider text-indigo-400 font-semibold">
+                Assessment Completed
+              </span>
+              <h1 className="text-2xl sm:text-3xl font-bold text-white mt-1 font-display">
+                Staff Candidate Performance Report
+              </h1>
+              <p className="text-xs sm:text-sm text-slate-400 mt-1">
+                detailed feedback generated from your interview performance
+              </p>
             </div>
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-blue-500 to-cyan-600 flex items-center justify-center">
-                <FiTarget className="w-6 h-6 text-white" />
-              </div>
-              <div>
-                <p className="text-dark-400 text-xs">Round</p>
-                <p className="text-white font-semibold">{config?.roundType || 'General'}</p>
-              </div>
+
+            <div className="flex items-center gap-2">
+              <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 text-emerald-400 text-xs font-mono font-semibold">
+                <FiCheckCircle className="w-4 h-4" />
+                VERIFIED SUBMISSION
+              </span>
             </div>
-            <div className="flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl bg-gradient-to-br from-green-500 to-emerald-600 flex items-center justify-center">
-                <FiCheckCircle className="w-6 h-6 text-white" />
-              </div>
-              <div>
-                <p className="text-dark-400 text-xs">Questions</p>
-                <p className="text-white font-semibold">{transcript.length}</p>
-              </div>
+          </div>
+
+          {/* Quick Metrics Strip */}
+          <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+            <div className="p-3.5 rounded-xl bg-[#070b14] border border-slate-800">
+              <span className="text-[11px] font-mono uppercase text-slate-500 block mb-1">
+                Target Role
+              </span>
+              <p className="text-sm font-semibold text-white truncate">
+                {config?.role || 'General'}
+              </p>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-[#070b14] border border-slate-800">
+              <span className="text-[11px] font-mono uppercase text-slate-500 block mb-1">
+                Round Format
+              </span>
+              <p className="text-sm font-semibold text-white truncate">
+                {config?.roundType || 'Technical'}
+              </p>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-[#070b14] border border-slate-800">
+              <span className="text-[11px] font-mono uppercase text-slate-500 block mb-1">
+                Domain Category
+              </span>
+              <p className="text-sm font-semibold text-white truncate">
+                {config?.category || 'Algorithms'}
+              </p>
+            </div>
+
+            <div className="p-3.5 rounded-xl bg-[#070b14] border border-slate-800">
+              <span className="text-[11px] font-mono uppercase text-slate-500 block mb-1">
+                Questions Assessed
+              </span>
+              <p className="text-sm font-semibold text-indigo-400 font-mono">
+                {transcript.length} {transcript.length === 1 ? 'Problem' : 'Problems'}
+              </p>
             </div>
           </div>
         </motion.div>
 
-        {/* Loading */}
+        {/* Loading State */}
         {loading && (
           <div className="space-y-4">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="glass rounded-2xl p-6">
+              <div key={i} className="surface-card rounded-2xl p-6 border border-slate-800">
                 <div className="flex items-center gap-3 mb-4">
-                  <div className="w-10 h-10 rounded-xl shimmer" />
-                  <div className="h-5 bg-dark-800 rounded w-48 shimmer" />
+                  <div className="w-8 h-8 rounded-lg shimmer" />
+                  <div className="h-4 bg-slate-800 rounded w-48 shimmer" />
                 </div>
                 <div className="space-y-2">
-                  <div className="h-3 bg-dark-800 rounded w-full shimmer" />
-                  <div className="h-3 bg-dark-800 rounded w-3/4 shimmer" />
-                  <div className="h-3 bg-dark-800 rounded w-5/6 shimmer" />
+                  <div className="h-3 bg-slate-800 rounded w-full shimmer" />
+                  <div className="h-3 bg-slate-800 rounded w-5/6 shimmer" />
+                  <div className="h-3 bg-slate-800 rounded w-3/4 shimmer" />
                 </div>
               </div>
             ))}
           </div>
         )}
 
-        {/* Error */}
+        {/* Error State */}
         {error && !loading && (
-          <div className="glass rounded-2xl p-8 text-center">
-            <FiAlertTriangle className="w-12 h-12 text-red-400 mx-auto mb-4" />
-            <p className="text-white font-semibold mb-2">Failed to Generate Feedback</p>
-            <p className="text-dark-400 text-sm mb-4">{error}</p>
-            <button onClick={() => { setError(''); setLoading(true); generateFeedback(); }} className="px-6 py-2 bg-primary-600 hover:bg-primary-500 text-white rounded-xl font-medium transition-colors">
-              Retry
+          <div className="surface-card rounded-2xl p-8 text-center border border-slate-800">
+            <FiAlertTriangle className="w-10 h-10 text-rose-400 mx-auto mb-3" />
+            <h3 className="text-base font-bold text-white mb-1">Evaluation Generation Issue</h3>
+            <p className="text-xs text-slate-400 max-w-sm mx-auto mb-5 leading-relaxed">{error}</p>
+            <button
+              onClick={() => {
+                setError('');
+                generateFeedback();
+              }}
+              className="px-5 py-2.5 bg-indigo-600 hover:bg-indigo-500 text-white rounded-lg text-xs font-semibold shadow-subtle transition-all"
+            >
+              Retry Evaluation Request
             </button>
           </div>
         )}
 
-        {/* Feedback Content */}
-        {!loading && feedback && renderFeedback()}
+        {/* Feedback Section Cards */}
+        {!loading && feedback && (
+          <div className="space-y-5">
+            {renderFeedbackSections()}
+          </div>
+        )}
 
-        {/* Transcript */}
+        {/* Full Session Transcript */}
         {!loading && transcript.length > 0 && (
-          <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.5 }} className="glass rounded-2xl p-6 mt-8">
-            <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
-              <FiBookOpen className="w-5 h-5 text-primary-400" /> Full Transcript
-            </h3>
-            <div className="space-y-4">
-              {transcript.map((entry, i) => (
-                <div key={i} className="bg-dark-900/30 rounded-xl p-4 border border-dark-700/30">
-                  <p className="text-primary-400 text-xs font-semibold mb-2">Question {i + 1}</p>
-                  <p className="text-white text-sm mb-3">{entry.question}</p>
-                  <p className="text-dark-400 text-xs font-semibold mb-1">Your Answer:</p>
-                  <pre className="text-dark-200 text-sm font-mono whitespace-pre-wrap">{entry.answer}</pre>
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="surface-card rounded-2xl p-6 sm:p-8 border border-slate-800 shadow-elevated"
+          >
+            <div className="flex items-center justify-between pb-4 border-b border-slate-800/80 mb-6">
+              <div className="flex items-center gap-2">
+                <FiTerminal className="w-4 h-4 text-indigo-400" />
+                <h3 className="text-base font-bold text-white font-sans">Complete Session Transcript</h3>
+              </div>
+              <span className="text-xs font-mono text-slate-500">
+                {transcript.length} {transcript.length === 1 ? 'Prompt' : 'Prompts'} Logged
+              </span>
+            </div>
+
+            <div className="space-y-5">
+              {transcript.map((entry, idx) => (
+                <div
+                  key={idx}
+                  className="rounded-xl border border-slate-800 bg-[#070b14] p-5 space-y-3"
+                >
+                  <div className="flex items-center justify-between text-xs pb-2 border-b border-slate-800/80">
+                    <span className="font-mono font-bold text-indigo-400">
+                      QUESTION {idx + 1}
+                    </span>
+                  </div>
+                  <p className="text-sm text-slate-200 font-medium leading-relaxed">
+                    {entry.question}
+                  </p>
+                  <div>
+                    <span className="text-[11px] font-mono uppercase text-slate-500 block mb-1.5">
+                      Candidate Answer:
+                    </span>
+                    <pre className="bg-[#05080f] p-3.5 rounded-lg border border-slate-800/80 text-slate-300 font-mono text-xs leading-5 overflow-x-auto whitespace-pre-wrap">
+                      {entry.answer}
+                    </pre>
+                  </div>
                 </div>
               ))}
             </div>
           </motion.div>
         )}
 
-        {/* Actions */}
-        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.6 }} className="flex flex-col sm:flex-row gap-4 mt-8">
+        {/* Bottom Actions */}
+        <div className="flex flex-col sm:flex-row gap-4 pt-4 pb-8">
           <button
             onClick={handleBack}
-            className="flex-1 py-3 border border-dark-600 hover:border-dark-500 text-dark-300 hover:text-white rounded-xl font-medium flex items-center justify-center gap-2 transition-all"
+            className="flex-1 py-3 px-4 border border-slate-700 hover:border-slate-600 text-slate-300 hover:text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-2 transition-colors"
           >
-            <FiArrowLeft className="w-4 h-4" /> Back to Dashboard
+            <FiArrowLeft className="w-4 h-4" />
+            <span>Return to Studio Dashboard</span>
           </button>
+
           <button
             onClick={handleChat}
-            className="flex-1 py-3 bg-gradient-to-r from-primary-600 to-purple-600 hover:from-primary-500 hover:to-purple-500 text-white rounded-xl font-semibold flex items-center justify-center gap-2 transition-all shadow-lg"
+            className="flex-1 py-3 px-4 bg-indigo-600 hover:bg-indigo-500 text-white rounded-xl text-xs font-semibold flex items-center justify-center gap-2 shadow-subtle hover:shadow transition-all"
           >
-            <FiMessageCircle className="w-4 h-4" /> Chat with AI Coach
+            <FiMessageCircle className="w-4 h-4" />
+            <span>Debrief with AI Interview Coach</span>
           </button>
-        </motion.div>
+        </div>
       </main>
     </div>
   );

@@ -7,11 +7,24 @@ export default {
   theme: {
     extend: {
       colors: {
+        brand: {
+          50: '#f5f7ff',
+          100: '#ebf0fe',
+          200: '#dae3fd',
+          300: '#b9ccfb',
+          400: '#8baaf7',
+          500: '#5c81f1',
+          600: '#4363e5',
+          700: '#344cc9',
+          800: '#2d3fa3',
+          900: '#293781',
+          950: '#1b2350',
+        },
         primary: {
-          50: '#eef2ff',
-          100: '#e0e7ff',
-          200: '#c7d2fe',
-          300: '#a5b4fc',
+          50: '#f5f7ff',
+          100: '#eef2ff',
+          200: '#e0e7ff',
+          300: '#c7d2fe',
           400: '#818cf8',
           500: '#6366f1',
           600: '#4f46e5',
@@ -30,110 +43,43 @@ export default {
           600: '#475569',
           700: '#334155',
           800: '#1e293b',
+          850: '#172235',
           900: '#0f172a',
-          950: '#020617',
-        }
+          925: '#0b1120',
+          950: '#070b14',
+        },
       },
       fontFamily: {
-        sans: ['Manrope', 'Inter', 'system-ui', 'sans-serif'],
-        inter: ['Inter', 'system-ui', 'sans-serif'],
+        sans: ['Inter', 'Manrope', 'system-ui', '-apple-system', 'sans-serif'],
+        display: ['Manrope', 'Inter', 'system-ui', 'sans-serif'],
         mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
       },
+      boxShadow: {
+        'subtle': '0 1px 2px 0 rgba(0, 0, 0, 0.25)',
+        'elevated': '0 4px 20px -2px rgba(0, 0, 0, 0.4), 0 2px 6px -1px rgba(0, 0, 0, 0.3)',
+        'card': '0 0 0 1px rgba(255, 255, 255, 0.07), 0 8px 24px -4px rgba(0, 0, 0, 0.45)',
+        'modal': '0 0 0 1px rgba(255, 255, 255, 0.1), 0 24px 64px -12px rgba(0, 0, 0, 0.7)',
+        'glow-brand': '0 0 24px -4px rgba(99, 102, 241, 0.25)',
+        'inner-light': 'inset 0 1px 0 0 rgba(255, 255, 255, 0.08)',
+      },
       animation: {
-        'gradient': 'gradient 8s ease infinite',
-        'float': 'float 6s ease-in-out infinite',
-        'float-delayed': 'float 6s ease-in-out 2s infinite',
-        'float-slow': 'float 8s ease-in-out infinite',
-        'pulse-glow': 'pulse-glow 2s ease-in-out infinite',
-        'slide-up': 'slide-up 0.5s ease-out',
-        'slide-up-slow': 'slide-up 0.8s ease-out',
-        'slide-down': 'slide-down 0.3s ease-out',
-        'fade-in': 'fade-in 0.5s ease-out',
-        'fade-in-up': 'fade-in-up 0.6s ease-out',
-        'scale-in': 'scale-in 0.3s ease-out',
-        'shimmer': 'shimmer 2s linear infinite',
-        'aurora': 'aurora 15s ease infinite',
-        'glow-pulse': 'glow-pulse 4s ease-in-out infinite',
-        'spin-slow': 'spin 20s linear infinite',
-        'marquee': 'marquee 30s linear infinite',
-        'counter': 'counter 2s ease-out forwards',
-        'blob': 'blob 7s infinite',
-        'ping-slow': 'ping 3s cubic-bezier(0, 0, 0.2, 1) infinite',
+        'fade-in': 'fadeIn 0.25s ease-out forwards',
+        'fade-in-up': 'fadeInUp 0.35s ease-out forwards',
+        'pulse-subtle': 'pulseSubtle 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
       },
       keyframes: {
-        gradient: {
-          '0%, 100%': { backgroundPosition: '0% 50%' },
-          '50%': { backgroundPosition: '100% 50%' },
-        },
-        float: {
-          '0%, 100%': { transform: 'translateY(0px)' },
-          '50%': { transform: 'translateY(-20px)' },
-        },
-        'pulse-glow': {
-          '0%, 100%': { boxShadow: '0 0 20px rgba(99, 102, 241, 0.3)' },
-          '50%': { boxShadow: '0 0 40px rgba(99, 102, 241, 0.6)' },
-        },
-        'slide-up': {
-          '0%': { transform: 'translateY(20px)', opacity: '0' },
-          '100%': { transform: 'translateY(0)', opacity: '1' },
-        },
-        'slide-down': {
-          '0%': { transform: 'translateY(-10px)', opacity: '0' },
-          '100%': { transform: 'translateY(0)', opacity: '1' },
-        },
-        'fade-in': {
+        fadeIn: {
           '0%': { opacity: '0' },
           '100%': { opacity: '1' },
         },
-        'fade-in-up': {
-          '0%': { transform: 'translateY(30px)', opacity: '0' },
-          '100%': { transform: 'translateY(0)', opacity: '1' },
+        fadeInUp: {
+          '0%': { opacity: '0', transform: 'translateY(12px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
         },
-        'scale-in': {
-          '0%': { transform: 'scale(0.95)', opacity: '0' },
-          '100%': { transform: 'scale(1)', opacity: '1' },
+        pulseSubtle: {
+          '0%, 100%': { opacity: '1' },
+          '50%': { opacity: '0.6' },
         },
-        shimmer: {
-          '0%': { backgroundPosition: '-200% 0' },
-          '100%': { backgroundPosition: '200% 0' },
-        },
-        aurora: {
-          '0%, 100%': { backgroundPosition: '0% 50%' },
-          '25%': { backgroundPosition: '100% 0%' },
-          '50%': { backgroundPosition: '100% 100%' },
-          '75%': { backgroundPosition: '0% 100%' },
-        },
-        'glow-pulse': {
-          '0%, 100%': { opacity: '0.4', transform: 'scale(1)' },
-          '50%': { opacity: '0.8', transform: 'scale(1.05)' },
-        },
-        marquee: {
-          '0%': { transform: 'translateX(0%)' },
-          '100%': { transform: 'translateX(-50%)' },
-        },
-        counter: {
-          '0%': { '--num': '0' },
-          '100%': { '--num': 'var(--target)' },
-        },
-        blob: {
-          '0%': { transform: 'translate(0px, 0px) scale(1)' },
-          '33%': { transform: 'translate(30px, -50px) scale(1.1)' },
-          '66%': { transform: 'translate(-20px, 20px) scale(0.9)' },
-          '100%': { transform: 'translate(0px, 0px) scale(1)' },
-        },
-      },
-      backgroundSize: {
-        '300%': '300%',
-        '400%': '400%',
-      },
-      backdropBlur: {
-        xs: '2px',
-      },
-      boxShadow: {
-        'glow': '0 0 60px rgba(99, 102, 241, 0.3)',
-        'glow-lg': '0 0 80px rgba(99, 102, 241, 0.4)',
-        'glow-xl': '0 0 120px rgba(99, 102, 241, 0.3)',
-        'inner-glow': 'inset 0 1px 1px rgba(255, 255, 255, 0.1)',
       },
     },
   },

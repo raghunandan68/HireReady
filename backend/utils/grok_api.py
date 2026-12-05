@@ -11,7 +11,7 @@ def call_grok_api(messages, temperature=0.7):
         "Content-Type": "application/json"
     }
     payload = {
-        "model": "llama-3.3-70b-versatile",
+        "model": "openai/gpt-oss-20b",
         "messages": messages,
         "temperature": temperature
     }

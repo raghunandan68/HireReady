@@ -47,10 +47,26 @@ export default function App() {
           toastOptions={{
             duration: 4000,
             style: {
-              background: 'rgba(15, 23, 42, 0.9)',
-              color: '#e2e8f0',
-              border: '1px solid rgba(99, 102, 241, 0.2)',
-              backdropFilter: 'blur(12px)',
+              background: '#0f172a',
+              color: '#f8fafc',
+              border: '1px solid rgba(255, 255, 255, 0.12)',
+              boxShadow: '0 16px 36px -4px rgba(0, 0, 0, 0.6)',
+              borderRadius: '12px',
+              fontSize: '13px',
+              fontWeight: 500,
+              padding: '12px 16px',
+            },
+            success: {
+              iconTheme: {
+                primary: '#10b981',
+                secondary: '#0f172a',
+              },
+            },
+            error: {
+              iconTheme: {
+                primary: '#ef4444',
+                secondary: '#0f172a',
+              },
             },
           }}
         />

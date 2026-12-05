@@ -1,4 +1,5 @@
 import os
+import base64
 import bcrypt
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -7,7 +8,8 @@ from dotenv import load_dotenv
 
 from utils.supabase_client import get_supabase
 from utils.grok_api import call_grok_api
-from utils.piston_api import execute_code as exec_code
+from utils.piston_api import _exec_sql
+from e2b_code_interpreter import Sandbox
 
 load_dotenv(os.path.join(os.path.dirname(__file__), '..', '.env'), override=True)
 
@@ -21,11 +23,10 @@ app.add_middleware(
     allow_headers=["*"],
 )
 
-
 class LoginRequest(BaseModel):
     email: str
     password: str
-
+ 
 class RegisterRequest(BaseModel):
     email: str
     password: str
@@ -40,6 +41,7 @@ class GenerateQuestionRequest(BaseModel):
 class ExecuteCodeRequest(BaseModel):
     language: str
     code: str
+    files: dict[str, str] | None = None
 
 class TranscriptEntry(BaseModel):
     question: str
@@ -143,15 +145,18 @@ async def generate_question(req: GenerateQuestionRequest):
                 f"Generate a {req.difficulty} difficulty coding interview question in the category of '{req.category}' "
                 f"for a {req.role} role. "
                 "If the category is DSA, focus on a high-quality problem (e.g., Arrays, Strings, Trees, DP) that is commonly asked in real interviews. "
+                "The question should include a brief description of sample input/output format. "
                 "Keep the question text and requirements EXTREMELY CONCISE (max 3-4 sentences total). "
-                "Return ONLY the question text and requirements, no code."
+                "Return ONLY the question text and requirements, no code. "
+                "The question should expect the candidate to work with sample data provided in the interview environment (no file uploads needed)."
             )
         else:
             prompt = (
                 f"Generate a {req.difficulty} difficulty behavioral/HR interview question focused on '{req.category}' "
                 f"for a {req.role} role. "
                 "The question should be a realistic industry scenario and concise (max 2 sentences). "
-                "Return ONLY the question text."
+                "Return ONLY the question text. "
+                "The question should be answerable without needing to upload any data files."
             )
         question = call_grok_api([{"role": "user", "content": prompt}])
         return {"question": question}
@@ -162,8 +167,23 @@ async def generate_question(req: GenerateQuestionRequest):
 @app.post("/api/interview/execute-code")
 async def execute_code_route(req: ExecuteCodeRequest):
     try:
-        result = exec_code(req.language, req.code)
-        return result
+        if req.language == "sql":
+            result = _exec_sql(req.code)
+            return result
+        
+        api_key = os.environ.get("E2B_API_KEY")
+        sandbox = Sandbox.create(api_key=api_key) if api_key else Sandbox.create()
+        
+        execution = sandbox.run_code(req.code)
+        sandbox.kill()
+        
+        code_val = getattr(execution, 'exit_code', None)
+        return {
+            "stdout": "\n".join(execution.logs.stdout),
+            "stderr": "\n".join(execution.logs.stderr),
+            "output": "\n".join(execution.logs.stdout + execution.logs.stderr),
+            "code": code_val,
+        }
     except Exception as e:
         raise HTTPException(status_code=500, detail=str(e))
 
