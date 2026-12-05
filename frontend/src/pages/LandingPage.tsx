@@ -343,7 +343,7 @@ const platformFeatures = [
   {
     icon: FiTerminal,
     tag: 'Sandbox Compiler',
-    title: '30+ Languages Instant Execution',
+    title: '10 Languages Instant Execution',
     description: 'Code natively with real-time compilers for Python, JavaScript, TypeScript, Go, Rust, Java, C++, and auxiliary data file support.',
   },
   {
@@ -592,7 +592,7 @@ const faqs = [
   },
   {
     q: 'What languages and compilers are supported?',
-    a: 'Over 30 programming languages are supported out of the box, including Python, JavaScript, TypeScript, Go, Rust, Java, C++, C, C#, Swift, Kotlin, PHP, Ruby, and Bash.',
+    a: '10 programming languages are supported out of the box, including Python, JavaScript, TypeScript, Go, Rust, Java, C++, C, C#, Swift, Kotlin, PHP, Ruby, and Bash.',
   },
   {
     q: 'What anti-cheating mechanisms are enforced during interviews?',

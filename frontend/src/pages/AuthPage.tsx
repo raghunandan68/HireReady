@@ -108,7 +108,7 @@ export default function AuthPage() {
           {/* Feature Checklist */}
           <div className="space-y-3 pt-2">
             {[
-              'Real-time multi-language code compiler (30+ languages)',
+              'Real-time multi-language code compiler (10 languages)',
               'Speech-to-text recording with STAR method evaluation',
               'Online proctoring and attention tracking',
             ].map((item, i) => (
