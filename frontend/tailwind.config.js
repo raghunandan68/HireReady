@@ -1,0 +1,85 @@
+/** @type {import('tailwindcss').Config} */
+export default {
+  content: [
+    "./index.html",
+    "./src/**/*.{js,ts,jsx,tsx}",
+  ],
+  theme: {
+    extend: {
+      colors: {
+        slate:{'50':'rgb(var(--s-50) / <alpha-value>)','100':'rgb(var(--s-100) / <alpha-value>)','200':'rgb(var(--s-200) / <alpha-value>)','300':'rgb(var(--s-300) / <alpha-value>)','400':'rgb(var(--s-400) / <alpha-value>)','500':'rgb(var(--s-500) / <alpha-value>)','600':'rgb(var(--s-600) / <alpha-value>)','700':'rgb(var(--s-700) / <alpha-value>)','800':'rgb(var(--s-800) / <alpha-value>)','900':'rgb(var(--s-900) / <alpha-value>)','950':'rgb(var(--s-950) / <alpha-value>)'},
+        white:'rgb(var(--w) / <alpha-value>)',
+        indigo:{'50':'#fafafa','100':'#ededed','200':'#e0e0e0','300':'rgb(var(--a-300) / <alpha-value>)','400':'rgb(var(--a-400) / <alpha-value>)','500':'rgb(var(--a-500) / <alpha-value>)','600':'rgb(var(--a-600) / <alpha-value>)','700':'rgb(var(--a-700) / <alpha-value>)','800':'#a1a1a6','900':'#6b6b70','950':'#2a2a2d'},
+        blue:{'50':'#fafafa','100':'#ededed','200':'#e0e0e0','300':'rgb(var(--a-300) / <alpha-value>)','400':'rgb(var(--a-400) / <alpha-value>)','500':'rgb(var(--a-500) / <alpha-value>)','600':'rgb(var(--a-600) / <alpha-value>)','700':'rgb(var(--a-700) / <alpha-value>)','800':'#a1a1a6','900':'#6b6b70','950':'#2a2a2d'},
+        brand: {
+          50: '#f5f7ff',
+          100: '#ebf0fe',
+          200: '#dae3fd',
+          300: '#b9ccfb',
+          400: '#8baaf7',
+          500: '#5c81f1',
+          600: '#4363e5',
+          700: '#344cc9',
+          800: '#2d3fa3',
+          900: '#293781',
+          950: '#1b2350',
+        },
+        primary: {
+          50: '#f5f7ff',
+          100: '#eef2ff',
+          200: '#e0e7ff',
+          300: '#c7d2fe',
+          400: '#818cf8',
+          500: '#6366f1',
+          600: '#4f46e5',
+          700: '#4338ca',
+          800: '#3730a3',
+          900: '#312e81',
+          950: '#1e1b4b',
+        },
+        dark: {
+          50: '#f8fafc',
+          100: '#f1f5f9',
+          200: '#e2e8f0',
+          300: '#cbd5e1',
+          400: '#94a3b8',
+          500: '#64748b',
+          600: '#475569',
+          700: '#334155',
+          800: '#1e293b',
+          850: '#172235',
+          900: '#0f172a',
+          925: '#0b1120',
+          950: '#070b14',
+        },
+      },
+      fontFamily: {
+        sans: ['"Instrument Sans"','system-ui','sans-serif'],
+        display: ['Newsreader','Georgia','serif'],
+        mono: ['JetBrains Mono', 'Fira Code', 'monospace'],
+      },
+      borderRadius:{md:'5px',lg:'7px',xl:'10px','2xl':'14px'},
+      boxShadow: {subtle:'none',elevated:'0 8px 24px -12px rgba(43,27,16,.18)',card:'0 0 0 1px rgb(var(--s-800))',modal:'0 24px 64px -12px rgba(43,27,16,.30)','glow-brand':'none','inner-light':'none'},
+      animation: {
+        'fade-in': 'fadeIn 0.25s ease-out forwards',
+        'fade-in-up': 'fadeInUp 0.35s ease-out forwards',
+        'pulse-subtle': 'pulseSubtle 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+      },
+      keyframes: {
+        fadeIn: {
+          '0%': { opacity: '0' },
+          '100%': { opacity: '1' },
+        },
+        fadeInUp: {
+          '0%': { opacity: '0', transform: 'translateY(12px)' },
+          '100%': { opacity: '1', transform: 'translateY(0)' },
+        },
+        pulseSubtle: {
+          '0%, 100%': { opacity: '1' },
+          '50%': { opacity: '0.6' },
+        },
+      },
+    },
+  },
+  plugins: [],
+}
