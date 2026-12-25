@@ -37,7 +37,7 @@ function renderInline(text: string, prefix: string): React.ReactNode[] {
     const fence = rest.match(/^```[^\n]*\n?([\s\S]*?)```/);
     if (fence) {
       nodes.push(
-        <code key={`${prefix}-${key++}`} className="block bg-slate-950 text-amber-100 rounded-lg px-3 py-2.5 my-2 text-[0.85em] font-mono overflow-x-auto whitespace-pre">
+        <code key={`${prefix}-${key++}`} className="block bg-[#171310] text-[#fef3c7] border border-[#3a2d20] rounded-lg px-3 py-2.5 my-2 text-[0.85em] font-mono overflow-x-auto whitespace-pre">
           {fence[1].replace(/\n$/, '')}
         </code>,
       );
@@ -48,7 +48,7 @@ function renderInline(text: string, prefix: string): React.ReactNode[] {
     const code = rest.match(/^`([^`\n]+)`/);
     if (code) {
       nodes.push(
-        <code key={`${prefix}-${key++}`} className="bg-slate-950/10 dark:bg-white/10 bg-[rgb(var(--s-800)/0.35)] px-1.5 py-0.5 rounded text-[0.88em] font-mono font-medium">
+        <code key={`${prefix}-${key++}`} className="bg-[rgba(146,96,48,0.20)] px-1.5 py-0.5 rounded text-[0.88em] font-mono font-medium">
           {code[1]}
         </code>,
       );
@@ -177,9 +177,9 @@ export default function MarkdownText({ children, className = '' }: Props) {
       while (i < lines.length && !lines[i].trim().startsWith(marker)) { codeLines.push(lines[i]); i++; }
       i++;
       blocks.push(
-        <div key={b++} className="my-2.5 rounded-lg overflow-hidden border border-slate-700/60">
-          {lang && <div className="bg-slate-900 text-slate-300 text-[0.7em] font-mono uppercase tracking-wide px-3 py-1.5 border-b border-slate-700/60">{lang}</div>}
-          <pre className="bg-slate-950 text-amber-50 px-3.5 py-3 text-[0.85em] font-mono overflow-x-auto whitespace-pre leading-relaxed">{codeLines.join('\n')}</pre>
+        <div key={b++} className="my-2.5 rounded-lg overflow-hidden border border-[#3a2d20] bg-[#171310]">
+          {lang && <div className="bg-[#241c15] text-[#e8c99a] text-[0.7em] font-mono uppercase tracking-wide px-3 py-1.5 border-b border-[#3a2d20]">{lang}</div>}
+          <pre className="bg-[#171310] text-[#fef9ec] px-3.5 py-3 text-[0.85em] font-mono overflow-x-auto whitespace-pre leading-relaxed">{codeLines.join('\n')}</pre>
         </div>,
       );
       continue;
