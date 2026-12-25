@@ -8,6 +8,7 @@ import {
 } from 'react-icons/fi';
 import toast from 'react-hot-toast';
 import BrandLogo from '../components/BrandLogo';
+import MarkdownText, { stripMarkdown } from '../components/MarkdownText';
 
 interface Message {
   role: 'user' | 'assistant';
@@ -97,7 +98,7 @@ export default function ChatPage() {
 
   const handleCopyMessage = async (content: string, index: number) => {
     try {
-      await navigator.clipboard.writeText(content);
+      await navigator.clipboard.writeText(stripMarkdown(content));
       setCopiedIndex(index);
       setTimeout(() => setCopiedIndex(null), 2000);
     } catch {}
@@ -166,7 +167,11 @@ export default function ChatPage() {
                     ? 'bg-indigo-600 text-slate-950 shadow-subtle'
                     : 'surface-card border border-slate-800 text-slate-200'
                 }`}>
-                  <p className="whitespace-pre-wrap font-sans">{msg.content}</p>
+                  {isUser ? (
+                    <p className="whitespace-pre-wrap font-sans">{msg.content}</p>
+                  ) : (
+                    <MarkdownText className="font-sans">{msg.content}</MarkdownText>
+                  )}
 
                   {/* Copy helper */}
                   {!isUser && (

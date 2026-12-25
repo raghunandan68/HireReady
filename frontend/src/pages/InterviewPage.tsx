@@ -16,6 +16,7 @@ import {
 } from 'react-icons/fi';
 import CodeEditor, { DEFAULT_TEMPLATES } from '../components/CodeEditor';
 import BrandLogo from '../components/BrandLogo';
+import MarkdownText from '../components/MarkdownText';
 
 const LANGUAGES = [
   { label: 'Python', value: 'python' },
@@ -618,7 +619,7 @@ export default function InterviewPage() {
                       <div key={idx} className="surface-card rounded-xl p-4 border border-slate-800 text-xs">
                         <div className="flex items-center gap-2 mb-2 text-indigo-400 font-mono font-semibold">
                           <span>Q{idx + 1}:</span>
-                          <span className="text-slate-300 font-sans">{entry.question}</span>
+                          <MarkdownText className="text-slate-300 font-sans text-sm">{entry.question}</MarkdownText>
                         </div>
                         <div className="bg-slate-950 p-3 rounded border border-slate-800/80 font-mono text-slate-400 overflow-x-auto whitespace-pre-wrap">
                           {entry.answer}
@@ -653,9 +654,9 @@ export default function InterviewPage() {
                 <div className="h-4 bg-slate-800/70 rounded w-1/2 shimmer" />
               </div>
             ) : (
-              <h3 className="text-base sm:text-lg font-semibold text-white leading-relaxed font-sans">
-                {currentQuestion}
-              </h3>
+              <div className="text-base sm:text-lg font-semibold text-white leading-relaxed font-sans">
+                <MarkdownText>{currentQuestion}</MarkdownText>
+              </div>
             )}
           </div>
 

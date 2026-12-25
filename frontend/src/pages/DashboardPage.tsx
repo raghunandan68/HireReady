@@ -12,6 +12,7 @@ import {
   FiCheckCircle, FiShield, FiMic, FiSearch, FiSliders
 } from 'react-icons/fi';
 import BrandLogo from '../components/BrandLogo';
+import MarkdownText from '../components/MarkdownText';
 
 const ROLES = [
   'Software Engineer', 'Data Analyst', 'Product Manager', 'Data Scientist',
@@ -667,9 +668,9 @@ export default function DashboardPage() {
                                   <span className="font-mono text-xs text-slate-500 block mb-1">
                                     Assessed Question:
                                   </span>
-                                  <p className="text-slate-200 leading-relaxed bg-slate-950 p-3 rounded-lg border border-slate-800">
-                                    {entry.question}
-                                  </p>
+                                  <div className="text-slate-200 leading-relaxed bg-slate-950 p-3 rounded-lg border border-slate-800">
+                                    <MarkdownText>{entry.question}</MarkdownText>
+                                  </div>
                                 </div>
 
                                 <div>
@@ -691,8 +692,8 @@ export default function DashboardPage() {
                                   <span className="font-mono text-xs text-indigo-400 block mb-1">
                                     AI Evaluation Report:
                                   </span>
-                                  <div className="text-slate-300 leading-relaxed bg-slate-950 p-3.5 rounded-lg border border-slate-800 whitespace-pre-wrap font-sans">
-                                    {entry.feedback_report}
+                                  <div className="text-slate-300 leading-relaxed bg-slate-950 p-3.5 rounded-lg border border-slate-800 font-sans">
+                                    <MarkdownText>{entry.feedback_report}</MarkdownText>
                                   </div>
                                 </div>
                               </div>

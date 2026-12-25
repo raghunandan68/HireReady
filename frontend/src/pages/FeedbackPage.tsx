@@ -11,6 +11,7 @@ import {
   FiCheck, FiTerminal, FiLayers
 } from 'react-icons/fi';
 import BrandLogo from '../components/BrandLogo';
+import MarkdownText, { stripMarkdown } from '../components/MarkdownText';
 
 export default function FeedbackPage() {
   const navigate = useNavigate();
@@ -59,15 +60,28 @@ export default function FeedbackPage() {
     navigate('/chat');
   };
 
-  // Parse feedback sections for display
+  // Parse feedback sections for display (headings at any level: #, ##, ###, ####)
   const renderFeedbackSections = () => {
     if (!feedback) return null;
-    const sections = feedback.split(/###\s+/).filter(Boolean);
+    const hasHeadings = /^\s{0,3}#{1,4}\s+/m.test(feedback);
+    const rawSections = hasHeadings
+      ? feedback.split(/^\s{0,3}#{1,4}\s+/m).filter((s) => s.trim())
+      : [feedback];
+    const startsWithHeading = /^\s{0,3}#{1,4}\s/.test(feedback.trimStart());
+    const sections = rawSections.map((section, idx) => {
+      if (hasHeadings && idx === 0 && !startsWithHeading && rawSections.length > 1) {
+        return `Overview\n${section}`;
+      }
+      return section;
+    });
 
     return sections.map((section, i) => {
       const lines = section.trim().split('\n');
-      const title = lines[0].trim();
-      const content = lines.slice(1).join('\n').trim();
+      const isSingleSection = !hasHeadings && sections.length === 1;
+      const title = stripMarkdown(isSingleSection ? 'Evaluation Report' : lines[0].trim());
+      const content = isSingleSection ? section.trim() : lines.slice(1).join('\n').trim();
+      // A lone preamble before the first heading has no title line of its own.
+      const displayContent = !hasHeadings ? content : content || section.trim();
 
       const getSectionMetadata = () => {
         if (title.toLowerCase().includes('score')) {
@@ -128,16 +142,18 @@ export default function FeedbackPage() {
               <div className={`w-8 h-8 rounded-lg border flex items-center justify-center ${meta.color}`}>
                 <Icon className="w-4 h-4" />
               </div>
-              <h3 className="text-base font-semibold text-white font-sans">{title}</h3>
+              <h3 className="text-base font-semibold text-white font-sans">
+                <MarkdownText>{title}</MarkdownText>
+              </h3>
             </div>
             <span className="text-xs font-mono text-slate-500">
               {meta.badge}
             </span>
           </div>
 
-          <div className="text-slate-300 text-xs sm:text-sm leading-relaxed whitespace-pre-wrap font-sans">
-            {content}
-          </div>
+          <MarkdownText className="text-slate-300 text-xs sm:text-sm leading-relaxed font-sans">
+            {displayContent}
+          </MarkdownText>
         </motion.div>
       );
     });
@@ -316,9 +332,9 @@ export default function FeedbackPage() {
                       QUESTION {idx + 1}
                     </span>
                   </div>
-                  <p className="text-sm text-slate-200 font-medium leading-relaxed">
+                  <MarkdownText className="text-sm text-slate-200 font-medium leading-relaxed">
                     {entry.question}
-                  </p>
+                  </MarkdownText>
                   <div>
                     <span className="text-xs font-mono text-slate-500 block mb-1.5">
                       Candidate Answer:
