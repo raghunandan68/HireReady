@@ -2,6 +2,7 @@ import os
 import base64
 import secrets
 import bcrypt
+import requests
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
@@ -60,6 +61,10 @@ class ChatRequest(BaseModel):
 class SupabaseSyncRequest(BaseModel):
     access_token: str
 
+class GoogleLoginRequest(BaseModel):
+    code: str
+    redirect_uri: str
+
 
 def user_to_dict(row):
     return {
@@ -111,6 +116,77 @@ async def register(req: RegisterRequest):
         if response.data and len(response.data) > 0:
             return {"success": True, "user": user_to_dict(response.data[0])}
         raise HTTPException(status_code=500, detail="Registration failed")
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/auth/google")
+async def google_login(req: GoogleLoginRequest):
+    """Direct Google OAuth (no Supabase in the redirect chain, so Google's
+    consent screen shows *our* domain, never `<ref>.supabase.co`).
+
+    The browser lands back on `<origin>/auth/google/callback?code=...`;
+    we exchange the code here (client secret stays server-side), fetch the
+    verified profile from Google, then upsert the `pusers` row by email.
+    """
+    client_id = os.getenv("GOOGLE_CLIENT_ID")
+    client_secret = os.getenv("GOOGLE_CLIENT_SECRET")
+    if not client_id or not client_secret:
+        raise HTTPException(status_code=500, detail="Google sign-in is not configured on the server")
+
+    try:
+        token_resp = requests.post(
+            "https://oauth2.googleapis.com/token",
+            data={
+                "code": req.code,
+                "client_id": client_id,
+                "client_secret": client_secret,
+                "redirect_uri": req.redirect_uri,
+                "grant_type": "authorization_code",
+            },
+            timeout=15,
+        )
+        if not token_resp.ok:
+            raise HTTPException(status_code=401, detail="Google rejected the sign-in code (expired or already used)")
+        access_token = token_resp.json().get("access_token")
+        if not access_token:
+            raise HTTPException(status_code=401, detail="Google did not return an access token")
+
+        info_resp = requests.get(
+            "https://openidconnect.googleapis.com/v1/userinfo",
+            headers={"Authorization": f"Bearer {access_token}"},
+            timeout=15,
+        )
+        if not info_resp.ok:
+            raise HTTPException(status_code=401, detail="Could not fetch your Google profile")
+        profile = info_resp.json()
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+    email = (profile.get("email") or "").lower().strip()
+    if not email or not profile.get("email_verified"):
+        raise HTTPException(status_code=401, detail="Google account email is not verified")
+
+    full_name = profile.get("name") or email.split("@")[0]
+    try:
+        supabase = get_supabase()
+        existing = supabase.table("pusers").select("*").eq("email", email).execute()
+        if existing.data and len(existing.data) > 0:
+            return {"success": True, "user": user_to_dict(existing.data[0])}
+
+        unusable = bcrypt.hashpw(secrets.token_urlsafe(32).encode(), bcrypt.gensalt()).decode()
+        inserted = supabase.table("pusers").insert({
+            "email": email,
+            "password": unusable,
+            "full_name": full_name,
+        }).execute()
+        if inserted.data and len(inserted.data) > 0:
+            return {"success": True, "user": user_to_dict(inserted.data[0])}
+        raise HTTPException(status_code=500, detail="Could not create user")
     except HTTPException:
         raise
     except Exception as e:

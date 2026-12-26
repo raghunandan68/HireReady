@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect, useRef, ReactNode, useCallback } from 'react';
 import { User } from '../services/api';
-import { supabase, isSupabaseConfigured, getDashboardRedirectUrl } from '../services/supabase';
+import { supabase, isSupabaseConfigured, getDashboardRedirectUrl, getGoogleRedirectUrl, googleClientId, isGoogleClientConfigured, GOOGLE_OAUTH_STATE_KEY } from '../services/supabase';
 import type { Session } from '@supabase/supabase-js';
 
 export type AuthResult =
@@ -14,6 +14,7 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<AuthResult>;
   register: (email: string, password: string, name: string) => Promise<AuthResult>;
   loginWithGoogle: () => Promise<{ success: boolean; error?: string }>;
+  completeGoogleLogin: (code: string) => Promise<{ success: boolean; error?: string }>;
   verifyEmailCode: (email: string, code: string) => Promise<{ success: boolean; error?: string }>;
   resendVerificationCode: (email: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => void;
@@ -177,7 +178,25 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   const loginWithGoogle = async () => {
-    if (!isSupabaseConfigured) return { success: false, error: 'Google sign-in is not configured (missing Supabase env vars).' };
+    // Direct-to-Google flow: redirect_uri is OUR origin (/auth/google/callback),
+    // so Google's consent screen shows our domain — never supabase.co.
+    // Falls back to Supabase OAuth only if VITE_GOOGLE_CLIENT_ID is unset.
+    if (isGoogleClientConfigured && googleClientId) {
+      const state = crypto.randomUUID();
+      sessionStorage.setItem(GOOGLE_OAUTH_STATE_KEY, state);
+      const params = new URLSearchParams({
+        client_id: googleClientId,
+        redirect_uri: getGoogleRedirectUrl(),
+        response_type: 'code',
+        scope: 'openid email profile',
+        access_type: 'offline',
+        prompt: 'select_account',
+        state,
+      });
+      window.location.href = `https://accounts.google.com/o/oauth2/v2/auth?${params.toString()}`;
+      return { success: true }; // browser is redirecting to Google
+    }
+    if (!isSupabaseConfigured) return { success: false, error: 'Google sign-in is not configured (missing VITE_GOOGLE_CLIENT_ID).' };
     const { error } = await supabase.auth.signInWithOAuth({
       provider: 'google',
       options: {
@@ -187,6 +206,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
     if (error) return { success: false, error: error.message };
     return { success: true }; // browser is redirecting to Google
+  };
+
+  const completeGoogleLogin = async (code: string) => {
+    try {
+      const { authAPI } = await import('../services/api');
+      const result = await authAPI.googleLogin(code, getGoogleRedirectUrl());
+      if (result.success && result.user) {
+        persistAppUser(result.user);
+        return { success: true };
+      }
+      return { success: false, error: result.error || 'Google sign-in failed' };
+    } catch (err: any) {
+      return { success: false, error: err.response?.data?.detail || 'Google sign-in failed. Please try again.' };
+    }
   };
 
   const logout = async () => {
@@ -200,7 +233,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, loginWithGoogle, verifyEmailCode, resendVerificationCode, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, loginWithGoogle, completeGoogleLogin, verifyEmailCode, resendVerificationCode, logout }}>
       {children}
     </AuthContext.Provider>
   );

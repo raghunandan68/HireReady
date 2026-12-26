@@ -71,6 +71,10 @@ export const authAPI = {
     const { data } = await api.post('/auth/register', { email, password, name });
     return data;
   },
+  googleLogin: async (code: string, redirectUri: string): Promise<LoginResponse> => {
+    const { data } = await api.post('/auth/google', { code, redirect_uri: redirectUri });
+    return data;
+  },
   supabaseSync: async (accessToken: string): Promise<LoginResponse> => {
     const { data } = await api.post('/auth/supabase-sync', { access_token: accessToken });
     return data;

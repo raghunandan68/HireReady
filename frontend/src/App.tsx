@@ -7,6 +7,7 @@ import { InterviewProvider } from './context/InterviewContext';
 import LandingPage from './pages/LandingPage';
 import AuthPage from './pages/AuthPage';
 import VerifyEmailPage from './pages/VerifyEmailPage';
+import GoogleCallbackPage from './pages/GoogleCallbackPage';
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const VerificationPage = lazy(() => import('./pages/VerificationPage'));
 const InterviewPage = lazy(() => import('./pages/InterviewPage'));
@@ -34,6 +35,7 @@ function AppRoutes() {
         <Route path="/" element={<LandingPage />} />
         <Route path="/auth" element={loading ? <div role="status" aria-label="Checking session" className="min-h-screen p-8 bg-slate-950"><div className="h-14 w-full max-w-md mx-auto rounded-xl shimmer" /></div> : user ? <Navigate to="/dashboard" replace /> : <AuthPage />} />
         <Route path="/verify-email" element={<VerifyEmailPage />} />
+        <Route path="/auth/google/callback" element={<GoogleCallbackPage />} />
         <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
         <Route path="/verification" element={<ProtectedRoute><VerificationPage /></ProtectedRoute>} />
         <Route path="/interview" element={<ProtectedRoute><InterviewPage /></ProtectedRoute>} />

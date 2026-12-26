@@ -20,3 +20,15 @@ export const supabase = createClient(url ?? 'https://placeholder.supabase.co', a
 export function getDashboardRedirectUrl(): string {
   return `${window.location.origin}/dashboard`;
 }
+
+// Direct Google OAuth (bypasses Supabase): Google only ever sees our own
+// origin as the redirect target, so its consent screen shows our domain —
+// never `<ref>.supabase.co`. This URI must be allow-listed verbatim in
+// Google Cloud Console → OAuth client → Authorized redirect URIs.
+export function getGoogleRedirectUrl(): string {
+  return `${window.location.origin}/auth/google/callback`;
+}
+
+export const googleClientId = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
+export const isGoogleClientConfigured = Boolean(googleClientId && !googleClientId.startsWith('PASTE_'));
+export const GOOGLE_OAUTH_STATE_KEY = 'google_oauth_state';
