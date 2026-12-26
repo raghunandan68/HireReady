@@ -176,6 +176,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       },
     });
     if (error) {
+      // GoTrue returns this opaque 500 when a DB trigger/constraint on
+      // auth.users fails server-side (see supabase_fix_signup_trigger.sql).
+      if (/database error saving new user/i.test(error.message)) {
+        return {
+          success: false,
+          error: 'Could not create your account due to a server database error. Please try again in a moment, or use Continue with Google.',
+        };
+      }
       return {
         success: false,
         error: /email|invalid/i.test(error.message)
