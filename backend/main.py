@@ -1,5 +1,6 @@
 import os
 import base64
+import secrets
 import bcrypt
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
@@ -56,6 +57,9 @@ class GenerateFeedbackRequest(BaseModel):
 class ChatRequest(BaseModel):
     messages: list[dict]
 
+class SupabaseSyncRequest(BaseModel):
+    access_token: str
+
 
 def user_to_dict(row):
     return {
@@ -107,6 +111,53 @@ async def register(req: RegisterRequest):
         if response.data and len(response.data) > 0:
             return {"success": True, "user": user_to_dict(response.data[0])}
         raise HTTPException(status_code=500, detail="Registration failed")
+    except HTTPException:
+        raise
+    except Exception as e:
+        raise HTTPException(status_code=500, detail=str(e))
+
+
+@app.post("/api/auth/supabase-sync")
+async def supabase_sync(req: SupabaseSyncRequest):
+    """Verify a Supabase Auth access token (Google OAuth / email-OTP sign-in)
+    and return the matching app user, creating the `pusers` row if needed.
+
+    The legacy `pusers` table is what `interview_history.user_id` FKs to, so
+    Supabase users are mirrored here instead of using auth.users.id directly.
+    """
+    try:
+        supabase = get_supabase()
+        try:
+            result = supabase.auth.get_user(req.access_token)
+        except Exception:
+            raise HTTPException(status_code=401, detail="Invalid or expired session")
+        sb_user = getattr(result, "user", None)
+        if not sb_user or not getattr(sb_user, "email", None):
+            raise HTTPException(status_code=401, detail="Invalid or expired session")
+
+        email = sb_user.email.lower().strip()
+        meta = getattr(sb_user, "user_metadata", None) or {}
+        full_name = (
+            meta.get("full_name")
+            or meta.get("name")
+            or email.split("@")[0]
+        )
+
+        existing = supabase.table("pusers").select("*").eq("email", email).execute()
+        if existing.data and len(existing.data) > 0:
+            return {"success": True, "user": user_to_dict(existing.data[0])}
+
+        # Unusable random password: this account signs in only via Supabase
+        # (Google / OTP), never through the legacy password login.
+        unusable = bcrypt.hashpw(secrets.token_urlsafe(32).encode(), bcrypt.gensalt()).decode()
+        inserted = supabase.table("pusers").insert({
+            "email": email,
+            "password": unusable,
+            "full_name": full_name,
+        }).execute()
+        if inserted.data and len(inserted.data) > 0:
+            return {"success": True, "user": user_to_dict(inserted.data[0])}
+        raise HTTPException(status_code=500, detail="Could not create user")
     except HTTPException:
         raise
     except Exception as e:

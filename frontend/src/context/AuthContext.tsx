@@ -1,11 +1,21 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, useRef, ReactNode, useCallback } from 'react';
 import { User } from '../services/api';
+import { supabase, isSupabaseConfigured, getDashboardRedirectUrl } from '../services/supabase';
+import type { Session } from '@supabase/supabase-js';
+
+export type AuthResult =
+  | { success: true; needsVerification?: false }
+  | { success: true; needsVerification: true; email: string }
+  | { success: false; error: string; needsVerification?: boolean; email?: string };
 
 interface AuthContextType {
   user: User | null;
   loading: boolean;
-  login: (email: string, password: string) => Promise<{ success: boolean; error?: string }>;
-  register: (email: string, password: string, name: string) => Promise<{ success: boolean; error?: string }>;
+  login: (email: string, password: string) => Promise<AuthResult>;
+  register: (email: string, password: string, name: string) => Promise<AuthResult>;
+  loginWithGoogle: () => Promise<{ success: boolean; error?: string }>;
+  verifyEmailCode: (email: string, code: string) => Promise<{ success: boolean; error?: string }>;
+  resendVerificationCode: (email: string) => Promise<{ success: boolean; error?: string }>;
   logout: () => void;
 }
 
@@ -14,26 +24,91 @@ const AuthContext = createContext<AuthContextType | undefined>(undefined);
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
+  const syncingRef = useRef<string | null>(null);
 
-  useEffect(() => {
-    const stored = localStorage.getItem('user');
-    if (stored) {
-      try {
-        setUser(JSON.parse(stored));
-      } catch {
-        localStorage.removeItem('user');
-      }
-    }
-    setLoading(false);
+  const persistAppUser = useCallback((appUser: User) => {
+    setUser(appUser);
+    localStorage.setItem('user', JSON.stringify(appUser));
   }, []);
 
-  const login = async (email: string, password: string) => {
+  const syncSupabaseSession = useCallback(async (session: Session | null): Promise<User | null> => {
+    if (!session?.access_token) return null;
+    if (syncingRef.current === session.access_token) {
+      const stored = localStorage.getItem('user');
+      return stored ? (JSON.parse(stored) as User) : null;
+    }
+    syncingRef.current = session.access_token;
     try {
       const { authAPI } = await import('../services/api');
-      const result = await authAPI.login(email, password);
+      const result = await authAPI.supabaseSync(session.access_token);
       if (result.success && result.user) {
-        setUser(result.user);
-        localStorage.setItem('user', JSON.stringify(result.user));
+        persistAppUser(result.user);
+        return result.user;
+      }
+      return null;
+    } catch {
+      return null;
+    } finally {
+      syncingRef.current = null;
+    }
+  }, [persistAppUser]);
+
+  useEffect(() => {
+    let cancelled = false;
+
+    const stored = localStorage.getItem('user');
+    if (stored) {
+      try { setUser(JSON.parse(stored)); } catch { localStorage.removeItem('user'); }
+    }
+
+    if (!isSupabaseConfigured) {
+      setLoading(false);
+      return;
+    }
+
+    // Handles the Google OAuth redirect-back (session arrives in the URL)
+    // as well as a persisted Supabase session on a normal page load.
+    supabase.auth.getSession().then(async ({ data }) => {
+      if (cancelled) return;
+      if (data.session) await syncSupabaseSession(data.session);
+      if (!cancelled) setLoading(false);
+    }).catch(() => { if (!cancelled) setLoading(false); });
+
+    const { data: subscription } = supabase.auth.onAuthStateChange(async (_event, session) => {
+      if (session) {
+        await syncSupabaseSession(session);
+      } else if (!localStorage.getItem('user')) {
+        setUser(null);
+      }
+      if (!cancelled) setLoading(false);
+    });
+
+    return () => {
+      cancelled = true;
+      subscription.subscription.unsubscribe();
+    };
+  }, [syncSupabaseSession]);
+
+  const login = async (email: string, password: string): Promise<AuthResult> => {
+    const cleanEmail = email.trim().toLowerCase();
+    if (isSupabaseConfigured) {
+      const { data, error } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
+      if (!error && data.session) {
+        const appUser = await syncSupabaseSession(data.session);
+        if (appUser) return { success: true };
+        // Session ok but backend sync failed — fall through to legacy check
+      } else if (error && /email not confirmed/i.test(error.message)) {
+        await supabase.auth.resend({ type: 'signup', email: cleanEmail });
+        return { success: false, needsVerification: true, email: cleanEmail, error: 'Please verify your email with the code we sent you.' };
+      }
+      // Fall through: accounts created before Supabase Auth (legacy pusers)
+      // have no auth.users row, so Supabase rejects them — backend still works.
+    }
+    try {
+      const { authAPI } = await import('../services/api');
+      const result = await authAPI.login(cleanEmail, password);
+      if (result.success && result.user) {
+        persistAppUser(result.user);
         return { success: true };
       }
       return { success: false, error: result.error || 'Invalid email or password' };
@@ -42,28 +117,90 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
   };
 
-  const register = async (email: string, password: string, name: string) => {
-    try {
-      const { authAPI } = await import('../services/api');
-      const result = await authAPI.register(email, password, name);
-      if (result.success) {
-        return { success: true };
+  const register = async (email: string, password: string, name: string): Promise<AuthResult> => {
+    const cleanEmail = email.trim().toLowerCase();
+    if (!isSupabaseConfigured) {
+      try {
+        const { authAPI } = await import('../services/api');
+        const result = await authAPI.register(cleanEmail, password, name);
+        return result.success ? { success: true } : { success: false, error: result.error || 'Registration failed' };
+      } catch (err: any) {
+        return { success: false, error: err.response?.data?.detail || 'Connection error' };
       }
-      return { success: false, error: result.error || 'Registration failed' };
-    } catch (err: any) {
-      return { success: false, error: err.response?.data?.detail || 'Connection error' };
     }
+
+    const { data, error } = await supabase.auth.signUp({
+      email: cleanEmail,
+      password,
+      options: {
+        data: { full_name: name.trim() },
+        emailRedirectTo: getDashboardRedirectUrl(),
+      },
+    });
+    if (error) return { success: false, error: error.message };
+
+    // Email confirmation ON: no session yet — Supabase emailed a 6-digit code.
+    // (Requires the confirmation template to contain {{ .Token }}; see README note in VerifyEmailPage.)
+    if (!data.session) {
+      return { success: true, needsVerification: true, email: cleanEmail };
+    }
+    // Confirmation OFF: session issued immediately.
+    const appUser = await syncSupabaseSession(data.session);
+    if (appUser) return { success: true };
+    return { success: true, needsVerification: true, email: cleanEmail };
   };
 
-  const logout = () => {
+  const verifyEmailCode = async (email: string, code: string) => {
+    const cleanEmail = email.trim().toLowerCase();
+    // 'signup' codes come from signUp/resend; 'email' from a signInWithOtp resend.
+    let data = await supabase.auth.verifyOtp({ email: cleanEmail, token: code.trim(), type: 'signup' });
+    if (data.error) {
+      data = await supabase.auth.verifyOtp({ email: cleanEmail, token: code.trim(), type: 'email' });
+    }
+    if (data.error) return { success: false, error: data.error.message };
+    if (data.data.session) {
+      const appUser = await syncSupabaseSession(data.data.session);
+      if (!appUser) return { success: false, error: 'Signed in, but account setup failed. Please try signing in.' };
+    }
+    return { success: true };
+  };
+
+  const resendVerificationCode = async (email: string) => {
+    const cleanEmail = email.trim().toLowerCase();
+    const { error } = await supabase.auth.resend({ type: 'signup', email: cleanEmail });
+    if (error) {
+      // Fallback: a fresh OTP sign-in email also carries a code.
+      const { error: otpError } = await supabase.auth.signInWithOtp({ email: cleanEmail });
+      if (otpError) return { success: false, error: otpError.message };
+    }
+    return { success: true };
+  };
+
+  const loginWithGoogle = async () => {
+    if (!isSupabaseConfigured) return { success: false, error: 'Google sign-in is not configured (missing Supabase env vars).' };
+    const { error } = await supabase.auth.signInWithOAuth({
+      provider: 'google',
+      options: {
+        redirectTo: getDashboardRedirectUrl(),
+        queryParams: { prompt: 'select_account' },
+      },
+    });
+    if (error) return { success: false, error: error.message };
+    return { success: true }; // browser is redirecting to Google
+  };
+
+  const logout = async () => {
     setUser(null);
     localStorage.removeItem('user');
     localStorage.removeItem('interviewConfig');
     localStorage.removeItem('interviewState');
+    if (isSupabaseConfigured) {
+      supabase.auth.signOut().catch(() => {});
+    }
   };
 
   return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ user, loading, login, register, loginWithGoogle, verifyEmailCode, resendVerificationCode, logout }}>
       {children}
     </AuthContext.Provider>
   );

@@ -6,6 +6,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { InterviewProvider } from './context/InterviewContext';
 import LandingPage from './pages/LandingPage';
 import AuthPage from './pages/AuthPage';
+import VerifyEmailPage from './pages/VerifyEmailPage';
 const DashboardPage = lazy(() => import('./pages/DashboardPage'));
 const VerificationPage = lazy(() => import('./pages/VerificationPage'));
 const InterviewPage = lazy(() => import('./pages/InterviewPage'));
@@ -14,13 +15,14 @@ const ChatPage = lazy(() => import('./pages/ChatPage'));
 const AnalyticsPage = lazy(() => import('./pages/AnalyticsPage'));
 
 function ProtectedRoute({ children }: { children: React.ReactNode }) {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
+  if (loading) return <div role="status" aria-label="Checking session" className="min-h-screen p-8 bg-slate-950"><div className="h-14 w-full max-w-5xl mx-auto rounded-xl shimmer" /></div>;
   if (!user) return <Navigate to="/auth" replace />;
   return <>{children}</>;
 }
 
 function AppRoutes() {
-  const { user } = useAuth();
+  const { user, loading } = useAuth();
   const location = useLocation();
 
   return (
@@ -30,7 +32,8 @@ function AppRoutes() {
       <motion.div key={location.pathname} initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} transition={{ duration: 0.16 }}>
       <Routes location={location}>
         <Route path="/" element={<LandingPage />} />
-        <Route path="/auth" element={user ? <Navigate to="/dashboard" replace /> : <AuthPage />} />
+        <Route path="/auth" element={loading ? <div role="status" aria-label="Checking session" className="min-h-screen p-8 bg-slate-950"><div className="h-14 w-full max-w-md mx-auto rounded-xl shimmer" /></div> : user ? <Navigate to="/dashboard" replace /> : <AuthPage />} />
+        <Route path="/verify-email" element={<VerifyEmailPage />} />
         <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
         <Route path="/verification" element={<ProtectedRoute><VerificationPage /></ProtectedRoute>} />
         <Route path="/interview" element={<ProtectedRoute><InterviewPage /></ProtectedRoute>} />
