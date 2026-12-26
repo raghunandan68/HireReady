@@ -22,6 +22,32 @@ interface AuthContextType {
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// Supabase Auth does not reject disposable domains by default, so temp-mail
+// addresses (e.g. miaak.com from temp-mail.org) otherwise pass registration
+// and only fail later, confusingly. Reject malformed + known disposable
+// domains up front with a clear invalid-email message.
+// NOTE: temp-mail services rotate domains; this list covers the common ones.
+const DISPOSABLE_EMAIL_DOMAINS = new Set([
+  'miaak.com', 'beykoo.com', 'acebote.com', 'nspremium.com', 'indoroot.com',
+  'getslabel.com', 'poudong.com', 'suboys.com', 'woodsier.com', 'vegeox.com',
+  'paydayzone.com', 'mailinator.com', 'guerrillamail.com', 'guerrillamailblock.com',
+  'tempmail.com', 'temp-mail.org', '10minutemail.com', 'throwaway.email',
+  'yopmail.com', 'fakeinbox.com', 'trashmail.com', 'mintemail.com',
+  'mytemp.email', 'maildrop.cc', 'emailnator.com', 'dispostable.com',
+  'mailnesia.com', 'tempinbox.com', 'sharklasers.com', 'grr.la',
+]);
+
+function validateEmail(email: string): string | null {
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return 'Invalid email address. Please check the email and try again.';
+  }
+  const domain = email.split('@')[1];
+  if (DISPOSABLE_EMAIL_DOMAINS.has(domain) || [...DISPOSABLE_EMAIL_DOMAINS].some((d) => domain.endsWith(`.${d}`))) {
+    return 'Invalid email address — disposable/temporary emails are not accepted. Please use a permanent email (e.g. Gmail).';
+  }
+  return null;
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null);
   const [loading, setLoading] = useState(true);
@@ -92,15 +118,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
 
   const login = async (email: string, password: string): Promise<AuthResult> => {
     const cleanEmail = email.trim().toLowerCase();
+    const emailError = validateEmail(cleanEmail);
+    if (emailError) return { success: false, error: emailError };
+
+    let supabaseError: string | null = null;
     if (isSupabaseConfigured) {
       const { data, error } = await supabase.auth.signInWithPassword({ email: cleanEmail, password });
       if (!error && data.session) {
         const appUser = await syncSupabaseSession(data.session);
         if (appUser) return { success: true };
+        supabaseError = 'Signed in, but account setup failed. Please try again.';
         // Session ok but backend sync failed — fall through to legacy check
       } else if (error && /email not confirmed/i.test(error.message)) {
         await supabase.auth.resend({ type: 'signup', email: cleanEmail });
         return { success: false, needsVerification: true, email: cleanEmail, error: 'Please verify your email with the code we sent you.' };
+      } else if (error && !/invalid login credentials/i.test(error.message)) {
+        supabaseError = error.message;
       }
       // Fall through: accounts created before Supabase Auth (legacy pusers)
       // have no auth.users row, so Supabase rejects them — backend still works.
@@ -112,14 +145,18 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         persistAppUser(result.user);
         return { success: true };
       }
-      return { success: false, error: result.error || 'Invalid email or password' };
+      return { success: false, error: result.error || supabaseError || 'Invalid email or password' };
     } catch (err: any) {
-      return { success: false, error: err.response?.data?.detail || 'Invalid email or password' };
+      if (err.response?.data?.detail) return { success: false, error: err.response.data.detail };
+      if (supabaseError) return { success: false, error: supabaseError };
+      return { success: false, error: 'Connection error — could not reach the server. Please try again.' };
     }
   };
 
   const register = async (email: string, password: string, name: string): Promise<AuthResult> => {
     const cleanEmail = email.trim().toLowerCase();
+    const emailError = validateEmail(cleanEmail);
+    if (emailError) return { success: false, error: emailError };
     if (!isSupabaseConfigured) {
       try {
         const { authAPI } = await import('../services/api');
@@ -138,7 +175,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         emailRedirectTo: getDashboardRedirectUrl(),
       },
     });
-    if (error) return { success: false, error: error.message };
+    if (error) {
+      return {
+        success: false,
+        error: /email|invalid/i.test(error.message)
+          ? `Invalid email address — ${error.message}`
+          : error.message,
+      };
+    }
 
     // Email confirmation ON: no session yet — Supabase emailed a 6-digit code.
     // (Requires the confirmation template to contain {{ .Token }}; see README note in VerifyEmailPage.)
