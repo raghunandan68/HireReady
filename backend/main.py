@@ -133,7 +133,7 @@ async def google_login(req: GoogleLoginRequest):
     """
     client_id = os.getenv("GOOGLE_CLIENT_ID")
     client_secret = os.getenv("GOOGLE_CLIENT_SECRET")
-    if not client_id or not client_secret:
+    if not client_id or not client_secret or client_id.startswith("PASTE_") or client_secret.startswith("PASTE_"):
         raise HTTPException(status_code=500, detail="Google sign-in is not configured on the server")
 
     try:
